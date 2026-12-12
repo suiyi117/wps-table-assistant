@@ -8,7 +8,7 @@ header span { margin:0 auto 0 0 }
 section, table { background:white; border:1px solid #dce3ee; border-radius:10px }
 section { padding:14px; margin-bottom:12px; flex:1; min-width:0 }
 label { font-weight:bold; margin-right:auto }
-textarea { width:100%; height:94px; display:block; padding:8px; font:inherit; resize:vertical; white-space:pre; tab-size:12 }
+textarea:not([hidden]) { width:100%; height:94px; display:block; padding:8px; font:inherit; resize:vertical; white-space:pre; tab-size:12 }
 #aliases { height:60px }
 button, textarea { border:1px solid #cbd6e6; border-radius:6px }
 button { background:white; color:#2356ac; font:inherit; padding:5px 12px; cursor:pointer }
@@ -19,8 +19,8 @@ footer { margin:14px 0 }
 table { width:100%; border-spacing:0; text-align:left }
 th, td { padding:9px 12px; border-bottom:1px solid #edf1f6; overflow-wrap:anywhere }
 th { color:#53657c }
-td:nth-child(3) { color:#047653 }
-.warn td:nth-child(3), .error { color:#a94708 }
+td:nth-child(4) { color:#047653 }
+.warn td:nth-child(4), .error { color:#a94708 }
 @media(max-width:650px) { .pair { display:block } header { flex-wrap:wrap } }
 .pair { align-items:stretch }
 .header-option { display:inline-flex; align-items:center; margin:6px 0; font-weight:normal; color:#53657c }
@@ -29,3 +29,10 @@ td:nth-child(3) { color:#047653 }
 .columns label { flex:1; min-width:76px; font-weight:normal; color:#53657c }
 select { display:block; width:100%; margin-top:3px; padding:5px; background:white; color:#182943; font:inherit; border:1px solid #cbd6e6; border-radius:6px }
 #preview { flex-shrink:0 }
+.toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:10px }
+.toolbar label { margin:0 }
+#filter { width:auto; margin:0 }
+#shown { color:#53657c; margin-right:auto }
+#copy:disabled { opacity:.55; cursor:default }
+#copyStatus:not(:empty), #manual { margin-bottom:10px }
+th { white-space:nowrap }

@@ -31,8 +31,27 @@
 <p>每行一个单位，第一列填全称，后续各列填简称。仅本次窗口有效。</p>
 <textarea id="aliases" placeholder="从表格粘贴全称和简称，用制表符分列" spellcheck="false"></textarea></section>
 <footer><button id="preview">预览匹配</button><span id="message" role="status"></span></footer>
+<div id="controls" hidden>
+<div class="toolbar">
+<label for="filter">筛选结果</label>
+<select id="filter">
+<option value="all">全部</option>
+<option value="review">待核实</option>
+<option>多条待核实</option>
+<option>未找到</option>
+<option>缺少姓名或单位</option>
+<option value="matched">唯一命中（含别名）</option>
+<option>别名匹配</option>
+<option>唯一匹配</option>
+</select>
+<span id="shown" role="status"></span>
+<button id="copy">复制当前结果（含表头）</button>
+</div>
+<div id="copyStatus" role="status"></div>
+<textarea id="manual" readonly hidden aria-label="手动复制当前结果" spellcheck="false"></textarea>
+</div>
 <div class="results"><table hidden id="results">
-<thead><tr><th>姓名</th><th>单位</th><th>状态</th><th>来源序号</th><th>返回值</th></tr></thead>
+<thead><tr id="headings"><th>待查序号</th><th>姓名</th><th>单位</th><th>状态</th><th>来源序号</th><th>返回值</th></tr></thead>
 <tbody id="body"></tbody>
 </table></div>
 </main>

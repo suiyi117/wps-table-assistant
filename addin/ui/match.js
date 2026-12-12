@@ -3,7 +3,18 @@
   function get(id) { return document.getElementById(id); }
   var target = get("target"), source = get("source"), aliases = get("aliases");
   var output = get("body"), message = get("message");
+  var filter = get("filter"), copy = get("copy"), manual = get("manual");
+  var records = [], visible = [];
+  function clearCopy() {
+    manual.hidden = true;
+    manual.value = get("copyStatus").textContent = "";
+  }
   function reset() {
+    records = [];
+    visible = [];
+    clearCopy();
+    copy.disabled = get("controls").hidden = true;
+    filter.value = "all";
     get("results").hidden = true;
     output.textContent = message.textContent = message.className = "";
   }
@@ -63,20 +74,66 @@
       if (!left.length || !right.length) throw new Error("两份名单都需要至少一行数据。");
       var results = root.TableMatch.preview(left, right, root.TableInput.parse(aliases.value));
       var count = 0;
-      results.forEach(function (item, i) {
-        var tr = output.insertRow(-1);
-        if (item.hits.length === 1) count++;
-        else tr.className = "warn";
+      records = results.map(function (item, i) {
+        var matched = item.hits.length === 1;
+        if (matched) count++;
         var rows = item.hits.slice(0, 10).map(function (n) { return n + 1; }).join("、");
         if (item.hits.length > 10) rows += "…共 " + item.hits.length + " 条";
-        [left[i][0], left[i][1], item.status, rows, item.value].forEach(function (v) {
-          tr.insertCell(-1).textContent = v == null ? "" : v;
-        });
+        return {
+          matched: matched, status: item.status,
+          cells: [String(i + 1), left[i][0], left[i][1], item.status, rows, item.value == null ? "" : item.value]
+        };
       });
-      message.textContent = "共 " + left.length + " 条，唯一命中 " + count + " 条，待核实 " + (left.length - count) + " 条。来源序号从首条数据算起，不含表头。";
-      get("results").hidden = false;
+      message.textContent = "共 " + left.length + " 条，唯一命中 " + count + " 条，待核实 " + (left.length - count) + " 条。两份名单的序号均从 1 开始，不含表头。";
+      get("controls").hidden = false;
+      render();
     } catch (e) { report(e); }
   }
+  function render() {
+    clearCopy();
+    output.textContent = "";
+    var mode = filter.value;
+    visible = records.filter(function (row) {
+      if (mode === "review") return !row.matched;
+      if (mode === "matched") return row.matched;
+      return mode === "all" || mode === row.status;
+    });
+    visible.forEach(function (row) {
+      var tr = output.insertRow(-1);
+      if (!row.matched) tr.className = "warn";
+      row.cells.forEach(function (v) { tr.insertCell(-1).textContent = v; });
+    });
+    get("shown").textContent = visible.length ? "显示 " + visible.length + " 条" : "没有符合条件的记录";
+    copy.disabled = get("results").hidden = !visible.length;
+  }
+  function asText(value) {
+    // 将可能被表格当作公式或引号字段解析的内容按文本复制。
+    return /^[\s\u200b]*[=+@"-]/.test(value) ? "'" + value : value;
+  }
+  filter.onchange = render;
+  copy.onclick = function () {
+    if (!visible.length) return;
+    var snapshot = visible, status = get("copyStatus");
+    var headings = Array.prototype.map.call(get("headings").cells, function (th) { return th.textContent; });
+    var lines = snapshot.map(function (row) { return row.cells.map(asText).join("\t"); });
+    var text = headings.join("\t") + "\n" + lines.join("\n");
+    clearCopy();
+    function fallback() {
+      if (snapshot !== visible) return;
+      status.textContent = "请按 Ctrl+C 或 ⌘C 复制下方已选内容。";
+      manual.value = text;
+      manual.hidden = false;
+      manual.focus();
+      manual.select();
+    }
+    try {
+      var clipboard = root.navigator && root.navigator.clipboard;
+      if (!clipboard || !clipboard.writeText) return fallback();
+      clipboard.writeText(text).then(function () {
+        if (snapshot === visible) status.textContent = "已复制 " + snapshot.length + " 条记录及表头。";
+      }, fallback);
+    } catch (e) { fallback(); }
+  };
   aliases.oninput = reset;
   get("preview").onclick = preview;
   get("pickTarget").onclick = function () { pick(target, 2, leftList); };

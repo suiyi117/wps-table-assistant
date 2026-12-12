@@ -40,6 +40,9 @@ expectError(function () { TableInput.project("甲\t乙\n一\t二\n三", [0,1], t
 var fields = {};
 function Option(text, value) { this.text = text; this.value = value; }
 var document = {getElementById:function (id) {return fields[id] || (fields[id] = {value:"",options:[],add:function (option) {this.options.push(option);}});}};
+document.getElementById("headings").cells = ["待查序号","姓名","单位","状态","来源序号","返回值"].map(function (s) {return {textContent:s};});
+document.getElementById("manual").focus = function () {};
+fields.manual.select = function () {};
 var cells;
 document.getElementById("body").insertRow = function () {
   cells = [];
@@ -48,7 +51,41 @@ document.getElementById("body").insertRow = function () {
 eval(read("addin/ui/match.js"));
 fields.demo.onclick();
 check(fields.message.textContent.indexOf("唯一命中 2 条，待核实 2 条") >= 0, true);
+function show(mode) {
+  fields.filter.value = mode;
+  fields.filter.onchange();
+}
+show("review");
+check(fields.shown.textContent, "显示 2 条");
+fields.copy.onclick();
+check(fields.manual.value, "待查序号\t姓名\t单位\t状态\t来源序号\t返回值\n3\t王芳\t市人社局\t多条待核实\t4、5\t\n4\t赵云\t市教育局\t未找到\t\t");
+show("缺少姓名或单位");
+check(fields.manual.value, "");
+check(fields.copy.disabled, true);
+check(fields.results.hidden, true);
+show("matched");
+check(fields.shown.textContent, "显示 2 条");
+show("别名匹配");
+check(cells[0].textContent, "1");
+var copied, delayed;
+var navigator = {clipboard:{writeText:function (text) {
+  copied = text;
+  return {then:function (success) { success(); }};
+}}};
+fields.copy.onclick();
+check(copied.split("\n")[1], "1\t张伟\t市人社局\t别名匹配\t2\t主任");
+check(fields.copyStatus.textContent, "已复制 1 条记录及表头。");
+navigator.clipboard.writeText = function () {
+  return {then:function (success, failure) { delayed = failure; }};
+};
+fields.copy.onclick();
+show("未找到");
+delayed();
+check(fields.manual.hidden, true);
+check(fields.copyStatus.textContent, "");
 fields.target.oninput();
+check(fields.controls.hidden, true);
+check(fields.copy.disabled, true);
 check(fields.results.hidden, true);
 fields.clear.onclick();
 check(fields.aliases.value, "");
@@ -69,7 +106,13 @@ check(fields.message.className, "error");
 fields.source2.value = "1";
 fields.source.oninput();
 fields.preview.onclick();
-check(cells.map(function (cell) {return cell.textContent;}), ["张三","甲","唯一匹配","2","主任"]);
+check(cells.map(function (cell) {return cell.textContent;}), ["1","张三","甲","唯一匹配","2","主任"]);
+fields.source.value = fields.source.value.replace("主任", " =1+1");
+fields.source.oninput();
+fields.preview.onclick();
+navigator.clipboard = null;
+fields.copy.onclick();
+check(fields.manual.value.split("\t").pop(), "' =1+1");
 fields.source2.onchange();
 check(fields.results.hidden, true);
 fields.source.value = "姓名\t单位\t姓名";
