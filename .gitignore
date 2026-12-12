@@ -1,5 +1,9 @@
 .DS_Store
+Thumbs.db
 *.xlsx
 *.xls
 *.et
 *.csv
+dist/
+__pycache__/
+*.pyc
