@@ -1,0 +1,31 @@
+* { box-sizing:border-box }
+body { margin:0; color:#182943; background:#f4f7fb; font:14px/1.5 "PingFang SC","Microsoft YaHei",sans-serif }
+main { max-width:1040px; margin:auto; padding:20px }
+header, footer, section div, .pair { display:flex; align-items:center; gap:10px }
+h1 { margin:0; font-size:22px }
+p, header span { color:#53657c; margin:6px 0 10px }
+header span { margin:0 auto 0 0 }
+section, table { background:white; border:1px solid #dce3ee; border-radius:10px }
+section { padding:14px; margin-bottom:12px; flex:1; min-width:0 }
+label { font-weight:bold; margin-right:auto }
+textarea { width:100%; height:94px; display:block; padding:8px; font:inherit; resize:vertical; white-space:pre; tab-size:12 }
+#aliases { height:60px }
+button, textarea { border:1px solid #cbd6e6; border-radius:6px }
+button { background:white; color:#2356ac; font:inherit; padding:5px 12px; cursor:pointer }
+button:hover { background:#edf4ff }
+#preview { background:#205bca; color:white; padding:8px 20px }
+footer { margin:14px 0 }
+.results { overflow:auto }
+table { width:100%; border-spacing:0; text-align:left }
+th, td { padding:9px 12px; border-bottom:1px solid #edf1f6; overflow-wrap:anywhere }
+th { color:#53657c }
+td:nth-child(3) { color:#047653 }
+.warn td:nth-child(3), .error { color:#a94708 }
+@media(max-width:650px) { .pair { display:block } header { flex-wrap:wrap } }
+.pair { align-items:stretch }
+.header-option { display:inline-flex; align-items:center; margin:6px 0; font-weight:normal; color:#53657c }
+.header-option input { margin:0 6px 0 0 }
+.columns { margin-top:8px; flex-wrap:wrap }
+.columns label { flex:1; min-width:76px; font-weight:normal; color:#53657c }
+select { display:block; width:100%; margin-top:3px; padding:5px; background:white; color:#182943; font:inherit; border:1px solid #cbd6e6; border-radius:6px }
+#preview { flex-shrink:0 }

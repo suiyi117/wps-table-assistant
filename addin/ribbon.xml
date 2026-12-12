@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui" onLoad="ribbon.OnAddinLoad">
+  <ribbon><tabs><tab id="staTab" label="表格助手">
+    <group id="staLookup" label="名单核对">
+      <button id="staMatch" label="智能匹配" onAction="ribbon.OnMatch" supertip="按姓名和单位查找，预览重名和未匹配记录。"/>
+    </group>
+  </tab></tabs></ribbon>
+</customUI>
