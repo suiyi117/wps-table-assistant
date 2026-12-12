@@ -5,11 +5,64 @@
   var output = get("body"), message = get("message");
   var filter = get("filter"), copy = get("copy"), manual = get("manual");
   var records = [], visible = [];
+  var sourceRows = [], active = null, pageSize = 20;
+  var panel = get("candidates"), details = get("candidateBody");
+  function closeCandidates() {
+    if (active) active.button.setAttribute("aria-expanded", "false");
+    active = null;
+    panel.hidden = true;
+    details.textContent = get("candidateTitle").textContent = get("pageInfo").textContent = "";
+  }
+  function showPage(start) {
+    var hits = active.hits;
+    active.start = start;
+    details.textContent = "";
+    hits.slice(start, start + pageSize).forEach(function (index) {
+      var tr = details.insertRow(-1);
+      [String(index + 1)].concat(sourceRows[index]).forEach(function (v) {
+        tr.insertCell(-1).textContent = v;
+      });
+    });
+    var end = Math.min(hits.length, start + pageSize);
+    get("pages").hidden = hits.length <= pageSize;
+    get("previous").disabled = start === 0;
+    get("next").disabled = end === hits.length;
+    get("pageInfo").textContent = (start + 1) + "–" + end + " / " + hits.length;
+  }
+  function addCandidates(cell, row) {
+    var button = document.createElement("button");
+    button.className = "candidateLink";
+    button.textContent = "查看候选（" + row.hits.length + "）";
+    button.setAttribute("aria-controls", "candidates");
+    button.setAttribute("aria-expanded", "false");
+    button.onclick = function () {
+      var same = active && active.button === button;
+      closeCandidates();
+      if (same) return;
+      active = { button: button, hits: row.hits };
+      button.setAttribute("aria-expanded", "true");
+      get("candidateTitle").textContent = "待查 " + row.cells[0] + " · " + row.cells[1] + " · " + row.cells[2] + "（" + row.hits.length + " 条候选）";
+      showPage(0);
+      panel.hidden = false;
+      get("closeCandidates").focus();
+      panel.scrollIntoView(true);
+    };
+    cell.appendChild(button);
+  }
+  get("closeCandidates").onclick = function () {
+    var button = active.button;
+    closeCandidates();
+    button.focus();
+  };
+  get("previous").onclick = function () { showPage(active.start - pageSize); };
+  get("next").onclick = function () { showPage(active.start + pageSize); };
   function clearCopy() {
     manual.hidden = true;
     manual.value = get("copyStatus").textContent = "";
   }
   function reset() {
+    closeCandidates();
+    sourceRows = [];
     records = [];
     visible = [];
     clearCopy();
@@ -73,6 +126,7 @@
       var right = rightList.read();
       if (!left.length || !right.length) throw new Error("两份名单都需要至少一行数据。");
       var results = root.TableMatch.preview(left, right, root.TableInput.parse(aliases.value));
+      sourceRows = right;
       var count = 0;
       records = results.map(function (item, i) {
         var matched = item.hits.length === 1;
@@ -80,7 +134,7 @@
         var rows = item.hits.slice(0, 10).map(function (n) { return n + 1; }).join("、");
         if (item.hits.length > 10) rows += "…共 " + item.hits.length + " 条";
         return {
-          matched: matched, status: item.status,
+          matched: matched, status: item.status, hits: item.hits,
           cells: [String(i + 1), left[i][0], left[i][1], item.status, rows, item.value == null ? "" : item.value]
         };
       });
@@ -90,6 +144,7 @@
     } catch (e) { report(e); }
   }
   function render() {
+    closeCandidates();
     clearCopy();
     output.textContent = "";
     var mode = filter.value;
@@ -101,7 +156,11 @@
     visible.forEach(function (row) {
       var tr = output.insertRow(-1);
       if (!row.matched) tr.className = "warn";
-      row.cells.forEach(function (v) { tr.insertCell(-1).textContent = v; });
+      row.cells.forEach(function (v, col) {
+        var cell = tr.insertCell(-1);
+        cell.textContent = v;
+        if (col === 4 && row.hits.length > 1) addCandidates(cell, row);
+      });
     });
     get("shown").textContent = visible.length ? "显示 " + visible.length + " 条" : "没有符合条件的记录";
     copy.disabled = get("results").hidden = !visible.length;

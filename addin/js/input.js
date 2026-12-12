@@ -10,6 +10,64 @@
       return row;
     });
   }
+  // 识别列举式通知，保留原文偏移，避免重复出现的单位被合并。
+  function extractNames(text, findKnown) {
+    var items = [], depth = 0, start = 0, i, ch;
+    function take(end) {
+      var part = text.slice(start, end);
+      var name = part.trim()
+        .replace(/^(?:[（(]?\d+[）).、]|[-•●])\s*/, "")
+        .replace(/^.*?(?:参会单位名单|参会单位|参加单位|出席单位|报名单位|受邀单位|有关单位|参加会议的单位|参会人员所在单位|参加会议的有|参会的有|参会名单|单位名单)(?:名单)?(?:如下|分别为|包括|有|为)?\s*[：:]?\s*/, "")
+        .replace(/^(?:请|通知|邀请|以及|还有|包括|分别为|及)\s*/, "")
+        .replace(/(?:等(?:相关)?单位|等)?(?:派员|派代表|按时|准时|参加会议|参加本次会议|参会|出席|到场|报到|于明天|于今日|于\d).*$/, "")
+        .replace(/等(?:相关)?单位$/, "").trim();
+      if (!name || /^(?:各单位|各部门|相关单位|会议通知|会议时间|会议地点|联系人|时间|地点|请于|务必|按时|准时|于\d|明天|今天|本次会议|本周|注意事项|如下|联系电话)/.test(name)) return;
+      var offset = start + part.lastIndexOf(name);
+      items.push({ name: name, start: offset, end: offset + name.length });
+    }
+    for (i = 0; i < text.length; i++) {
+      ch = text.charAt(i);
+      if (/[（(【]/.test(ch)) depth++;
+      if (/[）)】]/.test(ch) && depth) depth--;
+      if (ch === "\n" || (!depth && /[、，,。；;！!?？]/.test(ch))) {
+        take(i);
+        start = i + 1;
+        depth = 0;
+      }
+    }
+    take(text.length);
+    // 只有两侧都能独立匹配、整体无法匹配时，才将连接词当作分隔符。
+    if (!findKnown) return items;
+    var terms = [], options = items.map(function (item) {
+      var cuts = [], joiner = /以及|和|及|与/g, found;
+      if (/[（(【]/.test(item.name) || item.name.length > 100) return cuts;
+      while ((found = joiner.exec(item.name))) {
+        var left = item.name.slice(0, found.index).trim();
+        var right = item.name.slice(joiner.lastIndex).trim();
+        if (left.length < 2 || right.length < 2) continue;
+        terms.push(item.name, left, right);
+        cuts.push({ left: left, right: right });
+      }
+      return cuts;
+    });
+    if (!terms.length) return items;
+    var known = findKnown(terms), split = [];
+    items.forEach(function (item, index) {
+      var separated = !known[item.name] && options[index].some(function (cut) {
+        if (!known[cut.left] || !known[cut.right]) return false;
+        split.push({ name: cut.left, start: item.start, end: item.start + cut.left.length });
+        split.push({ name: cut.right, start: item.end - cut.right.length, end: item.end });
+        return true;
+      });
+      if (!separated) split.push(item);
+    });
+    return split;
+  }
+
+  function isNotice(text) {
+    return !/\t/.test(text) && /[、，,。；;！!?？]|(?:单位|名单)(?:有|如下|包括|分别为|[：:])|(?:参会|参加会议|派员|出席)$/.test(text.trim());
+  }
+
   // 保留原始行位置，空行也占一个来源序号。
   function project(text, columns, hasHeader, label) {
     var rows = parse(text);
@@ -28,7 +86,7 @@
       return columns.map(function (col) { return row[col] || ""; });
     });
   }
-  function selection(host, minimum) {
+  function readSelection(host, minimum, single) {
     if (!host) throw new Error("请在 WPS 表格中读取选区，或直接粘贴数据。");
     var app = host.EtApplication ? host.EtApplication() : host.Application;
     var range = app.Selection;
@@ -37,17 +95,30 @@
         (range.Areas && range.Areas.Count !== 1)) {
       throw new Error("请连续选中至少 " + minimum + " 列数据。");
     }
+    if (single && width !== 1) throw new Error("请只选一列名称，不含表头。");
     if (range.Rows.Count > 10000) throw new Error("请分批选择，每次最多 10000 行。");
     var rows = range.Value2;
+    if (single && range.Rows.Count === 1 && !Array.isArray(rows)) rows = [[rows]];
     if (!Array.isArray(rows) || rows.length !== range.Rows.Count) throw new Error("无法读取选区，请复制后粘贴。");
-    return rows.map(function (row) {
+    var lines = rows.map(function (row) {
       if (!Array.isArray(row) || row.length !== width) throw new Error("选区格式有误，请复制后粘贴。");
       return row.map(function (cell) {
         var text = cell == null ? "" : String(cell);
         if (/[\t\r\n]/.test(text)) throw new Error("暂不支持含换行或制表符的单元格。");
         return text;
       }).join("\t");
-    }).join("\n");
+    });
+    if (!single) return lines.join("\n");
+    var address = "", sheet = "", row = 0;
+    try {
+      row = Number(range.Row) || 0;
+      address = typeof range.Address === "string" ? range.Address.replace(/\$/g, "") : "";
+      sheet = range.Worksheet && range.Worksheet.Name;
+    } catch (ignore) {}
+    return { values: lines, start: row, label: (sheet ? sheet + "!" : "") + (address || lines.length + " 行") };
   }
-  root.TableInput = { parse: parse, project: project, selection: selection };
+  function selection(host, minimum) { return readSelection(host, minimum, false); }
+  function nameColumn(host) { return readSelection(host, 1, true); }
+  root.TableInput = { parse: parse, project: project, selection: selection, nameColumn: nameColumn,
+    isNotice: isNotice, extractNames: extractNames };
 })(typeof window !== "undefined" ? window : this);

@@ -19,8 +19,8 @@ footer { margin:14px 0 }
 table { width:100%; border-spacing:0; text-align:left }
 th, td { padding:9px 12px; border-bottom:1px solid #edf1f6; overflow-wrap:anywhere }
 th { color:#53657c }
-td:nth-child(4) { color:#047653 }
-.warn td:nth-child(4), .error { color:#a94708 }
+#body td:nth-child(4) { color:#047653 }
+#body .warn td:nth-child(4), .error { color:#a94708 }
 @media(max-width:650px) { .pair { display:block } header { flex-wrap:wrap } }
 .pair { align-items:stretch }
 .header-option { display:inline-flex; align-items:center; margin:6px 0; font-weight:normal; color:#53657c }
@@ -36,3 +36,11 @@ select { display:block; width:100%; margin-top:3px; padding:5px; background:whit
 #copy:disabled { opacity:.55; cursor:default }
 #copyStatus:not(:empty), #manual { margin-bottom:10px }
 th { white-space:nowrap }
+#candidates { border-color:#94b5ed }
+#candidateTitle { font-size:16px; margin:0 auto 0 0; overflow-wrap:anywhere }
+#candidates .results { display:block }
+#pages { margin-top:10px; justify-content:center }
+#pages[hidden] { display:none }
+#pages button:disabled { color:#687789; cursor:default }
+.candidateLink { display:block; white-space:nowrap; padding:2px 7px; margin-top:4px }
+#closeCandidates { flex-shrink:0 }

@@ -43,10 +43,18 @@ var document = {getElementById:function (id) {return fields[id] || (fields[id] =
 document.getElementById("headings").cells = ["待查序号","姓名","单位","状态","来源序号","返回值"].map(function (s) {return {textContent:s};});
 document.getElementById("manual").focus = function () {};
 fields.manual.select = function () {};
-var cells;
+var cells, candidateButton, candidateCells;
+function noop() {}
+document.createElement = function () {return {focus:noop, setAttribute:function (name, value) {this[name] = value;}};};
+document.getElementById("closeCandidates").focus = noop;
+document.getElementById("candidates").scrollIntoView = noop;
+document.getElementById("candidateBody").insertRow = function () {
+  candidateCells = [];
+  return {insertCell:function () { var cell = {}; candidateCells.push(cell); return cell; }};
+};
 document.getElementById("body").insertRow = function () {
   cells = [];
-  return {insertCell:function () { var cell = {}; cells.push(cell); return cell; }};
+  return {insertCell:function () { var cell = {appendChild:function (b) {candidateButton = b;}}; cells.push(cell); return cell; }};
 };
 eval(read("addin/ui/match.js"));
 fields.demo.onclick();
@@ -57,9 +65,14 @@ function show(mode) {
 }
 show("review");
 check(fields.shown.textContent, "显示 2 条");
+candidateButton.onclick();
+check(fields.candidates.hidden, false);
+check(fields.pages.hidden, true);
+check(candidateCells.map(function (c) {return c.textContent;}), ["5","王芳","市人社局","副科长"]);
 fields.copy.onclick();
 check(fields.manual.value, "待查序号\t姓名\t单位\t状态\t来源序号\t返回值\n3\t王芳\t市人社局\t多条待核实\t4、5\t\n4\t赵云\t市教育局\t未找到\t\t");
 show("缺少姓名或单位");
+check(fields.candidates.hidden, true);
 check(fields.manual.value, "");
 check(fields.copy.disabled, true);
 check(fields.results.hidden, true);
@@ -118,4 +131,96 @@ check(fields.results.hidden, true);
 fields.source.value = "姓名\t单位\t姓名";
 fields.source.oninput();
 check(fields.source0.value, "-1");
+// 同一浮窗先后读取不同选区，来源列顺序与待查不同。
+fields.clear.onclick();
+var app = {}, wps = {EtApplication:function () {return app;}};
+function selectRows(data) {
+  app.Selection = {Columns:{Count:data[0].length}, Rows:{Count:data.length}, Areas:{Count:1}, Value2:data};
+}
+selectRows([["姓名","单位"],["张三","甲局"],["李四","乙局"]]);
+fields.targetHeader.checked = true;
+fields.pickTarget.onclick();
+selectRows([["返回值","单位","姓名"],[0,"乙局","李四"],["主任","甲局","张三"]]);
+fields.sourceHeader.checked = true;
+fields.pickSource.onclick();
+fields.preview.onclick();
+fields.copy.onclick();
+check(fields.manual.value.split("\n").slice(1), ["1\t张三\t甲局\t唯一匹配\t2\t主任","2\t李四\t乙局\t唯一匹配\t1\t0"]);
+check(fields.target.value.split("\n")[1], "张三\t甲局");
+var many = [["返回值","单位","姓名"],["无关","甲局","张四"]];
+for (var i = 0; i < 21; i++) many.push([i,"甲","张三"]);
+fields.aliases.value = "甲局\t甲";
+selectRows(many);
+fields.pickSource.onclick();
+fields.preview.onclick();
+show("多条待核实");
+check(cells[4].textContent, "2、3、4、5、6、7、8、9、10、11…共 21 条");
+candidateButton.onclick();
+check(fields.pageInfo.textContent, "1–20 / 21");
+check(fields.previous.disabled, true);
+fields.next.onclick();
+check(fields.next.disabled, true);
+check(candidateCells.map(function (c) {return c.textContent;}), ["22","张三","甲","20"]);
+fields.previous.onclick();
+check(candidateCells[0].textContent, "21");
+fields.closeCandidates.onclick();
+check(candidateButton["aria-expanded"], "false");
+candidateButton.onclick();
+fields.source.oninput();
+check(fields.candidates.hidden, true);
+check(fields.candidateTitle.textContent, "");
+app.Selection.Areas.Count = 2;
+expectError(function () {TableInput.selection(wps, 3);}, "连续");
+selectRows([["张三","甲局","单元格\n换行"]]);
+expectError(function () {TableInput.selection(wps, 3);}, "换行");
+var limitRows = [];
+while (limitRows.length < 10000) limitRows.push(["张三","甲局"]);
+selectRows(limitRows);
+check(TableInput.selection(wps, 2).split("\n").length, 10000);
+app.Selection.Rows.Count++;
+expectError(function () {TableInput.selection(wps, 2);}, "10000");
+eval(read("addin/js/pinyin.js"));
+eval(read("addin/js/names.js"));
+eval(read("tools/test_names.js"));
+(function () {
+  var range = { Columns: { Count: 1 }, Rows: { Count: 3 }, Row: 6, Address: "$C$6:$C$8",
+    Worksheet: { Name: "上报" }, Value2: [["青中"], ["云城建投"], [null]] };
+  var host = { Application: { Selection: range } };
+  check(TableInput.nameColumn(host), { values: ["青中", "云城建投", ""], start: 6, label: "上报!C6:C8" });
+  range.Rows.Count = 1;
+  range.Value2 = "远帆公司";
+  check(TableInput.nameColumn(host).values, ["远帆公司"]);
+  range.Columns.Count = 2;
+  expectError(function () { TableInput.nameColumn(host); }, "只选一列");
+  var data = TableNames.createReview(["甲局"], ["远帆公司", "远帆公司"]);
+  var entry = data.groups[0];
+  data.custom(entry, "远帆建设", [0]);
+  data.custom(entry, "远帆公司");
+  check(data.results().map(function (r) { return r.value; }), ["远帆建设", "远帆公司"]);
+  data.undo();
+  check(data.results()[1].confirmed, false);
+  expectError(function () { data.custom(entry, "甲\n乙"); }, "一行");
+  var dialogs = [];
+  var window = { location: { href: "file:///test/index.html?x" },
+    wps: { ShowDialog: function (url) { dialogs.push(url); } } };
+  new Function("window", read("addin/js/ribbon.js"))(window);
+  window.ribbon.OnNames();
+  window.ribbon.OnMatch();
+  check(dialogs, ["file:///test/ui/names.html", "file:///test/ui/match.html"]);
+})();
+(function () {
+  var text = "参加会议的单位有青中、青西社区、市委办、市府办、建投、城投、云杉建筑公司，请各单位按时参加。";
+  function names(value) {
+    return TableInput.extractNames(value).map(function (part) {
+      check(value.slice(part.start, part.end), part.name);
+      return part.name;
+    });
+  }
+  check(names(text), ["青中", "青西社区", "市委办", "市府办", "建投", "城投", "云杉建筑公司"]);
+  check(names("参会单位如下：\n青中、青中；云杉（东区、西区）公司。\n联系人：甲"), ["青中", "青中", "云杉（东区、西区）公司"]);
+  check(names("请各单位按时参加。"), []);
+  check(TableInput.isNotice("青中\n\n青中"), false);
+  check(TableInput.isNotice("青中、青西社区"), true);
+  check(TableInput.isNotice("甲\t乙，丙"), false);
+})();
 console.log("通过 " + count + " 项检查");

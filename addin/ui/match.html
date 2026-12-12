@@ -50,6 +50,15 @@
 <div id="copyStatus" role="status"></div>
 <textarea id="manual" readonly hidden aria-label="手动复制当前结果" spellcheck="false"></textarea>
 </div>
+<section id="candidates" hidden aria-labelledby="candidateTitle">
+<div><h2 id="candidateTitle"></h2><button id="closeCandidates">收起候选</button></div>
+<p>仅供核对，不影响匹配和复制结果。</p>
+<div class="results"><table>
+<thead><tr><th>来源序号</th><th>来源姓名</th><th>来源单位</th><th>返回值</th></tr></thead>
+<tbody id="candidateBody"></tbody>
+</table></div>
+<div id="pages"><button id="previous">上一页</button><span id="pageInfo" role="status"></span><button id="next">下一页</button></div>
+</section>
 <div class="results"><table hidden id="results">
 <thead><tr id="headings"><th>待查序号</th><th>姓名</th><th>单位</th><th>状态</th><th>来源序号</th><th>返回值</th></tr></thead>
 <tbody id="body"></tbody>

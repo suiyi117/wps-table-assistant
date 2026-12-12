@@ -4,5 +4,8 @@
     <group id="staLookup" label="名单核对">
       <button id="staMatch" label="智能匹配" onAction="ribbon.OnMatch" supertip="按姓名和单位查找，预览重名和未匹配记录。"/>
     </group>
+    <group id="staClean" label="数据清洗">
+      <button id="staNames" label="名称匹配" onAction="ribbon.OnNames" supertip="选取标准全称和待整理列，逐行核对简称。"/>
+    </group>
   </tab></tabs></ribbon>
 </customUI>
