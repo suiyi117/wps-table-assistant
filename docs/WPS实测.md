@@ -4,13 +4,13 @@
 
 ## 适用范围
 
-[登记脚本](../tools/wps_mac.py)供开发测试使用，需 Python 3.8 或以上。仅适用于已有以下配置文件的 Mac 版 WPS，要求 UTF-8、根节点为 `jsplugins` 且有显式结束标签。如需生成面向用户的 Mac 与 Windows 离线安装包，运行 `tools/build_offline.sh 0.1.0`（输出到 `dist/release/`）。
+[登记脚本](../tools/wps_mac.py)供开发测试使用，需 Python 3.8 或以上。仅适用于已有以下配置文件的 Mac 版 WPS，要求 UTF-8、根节点为 `jsplugins` 且有显式结束标签。如需生成面向用户的 Mac 与 Windows 离线安装包，运行 `tools/build_offline.sh 0.2.0`（输出到 `dist/release/`）。
 
 ```text
 ~/Library/Containers/com.kingsoft.wpsoffice.mac/Data/.kingsoft/wps/jsaddons/jsplugins.xml
 ```
 
-脚本将 14 个前端文件复制到同级的 `wpstableassistant_0.1.0`，备份原登记文件到 `.wpstableassistant_0.1.0.backup`，追加一条类型为 `et` 的离线登记。URL 为回环占位地址，无需启动服务器。不会编辑 `publish.xml`、关闭 WPS 或写入工作簿。开发时新增前端文件需同步维护 `FILES`。
+脚本将前端文件（见 `FILES`）复制到同级的 `wpstableassistant_0.2.0`，备份原登记文件到 `.wpstableassistant_0.2.0.backup`，追加一条类型为 `et` 的离线登记。URL 为回环占位地址，无需启动服务器。不会编辑 `publish.xml`、关闭 WPS 或写入工作簿。开发时新增前端文件需同步维护 `FILES`。
 
 ## 操作步骤
 

@@ -207,6 +207,36 @@ eval(read("tools/test_names.js"));
   window.ribbon.OnNames();
   window.ribbon.OnMatch();
   check(dialogs, ["file:///test/ui/names.html", "file:///test/ui/match.html"]);
+  check(window.ribbon.GetImage({ Id: "staNames" }), "images/names.png");
+  check(window.ribbon.GetImage({ Id: "staMatch" }), "images/match.png");
+  check(window.ribbon.GetImage({ Id: "staPanel" }), "images/panel.png");
+  check(window.ribbon.GetImage({ Id: "staGuide" }), "images/guide.png");
+  check(window.ribbon.GetImage({ Id: "staBoundary" }), "images/shield.png");
+  check(window.ribbon.GetImage({ id: "unknown" }), "");
+  window.ribbon.OnPanel();
+  window.ribbon.OnGuide();
+  window.ribbon.OnBoundary();
+  check(dialogs.slice(2), [
+    "file:///test/ui/panel.html",
+    "file:///test/ui/panel.html#guide",
+    "file:///test/ui/panel.html#boundary"
+  ]);
+  var createdPanes = [];
+  var paneHost = { location: { href: "file:///test/index.html" },
+    wps: { CreateTaskPane: function (url, title) {
+      var p = { url: url, title: title, Visible: false, DockPosition: 0 };
+      createdPanes.push(p);
+      return p;
+    } } };
+  new Function("window", read("addin/js/ribbon.js"))(paneHost);
+  paneHost.ribbon.OnPanel();
+  check(createdPanes.length, 1);
+  check(createdPanes[0].url, "file:///test/ui/panel.html");
+  check(createdPanes[0].Visible, true);
+  check(createdPanes[0].DockPosition, 2);
+  paneHost.ribbon.OnPanel();
+  check(createdPanes.length, 1);
+  check(createdPanes[0].Visible, false);
 })();
 (function () {
   var text = "参加会议的单位有青中、青西社区、市委办、市府办、建投、城投、云杉建筑公司，请各单位按时参加。";

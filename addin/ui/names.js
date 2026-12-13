@@ -9,6 +9,7 @@
   }
   function button(parent, text, action, style) {
     var node = add(parent, "button", text);
+    node.type = "button";
     node.className = style || "";
     node.onclick = action;
     return node;
@@ -17,13 +18,30 @@
   var history = [], mode = "all", page = 0, size = 50, version = 0, manual = get("manual");
   var filters = ["all", "todo", "missing", "done"], labels = ["全部", "待核对", "未找到", "已处理"];
 
+  function updateStepper(stage) {
+    var s1 = get("stepSetup"), s2 = get("stepWork"), s3 = get("stepResult");
+    if (!s1 || !s2 || !s3) return;
+    s1.className = "step" + (stage === "setup" || stage === "extraction" ? " active" : " done");
+    s2.className = "step" + (stage === "work" ? " active" : stage === "result" ? " done" : "");
+    s3.className = "step" + (stage === "result" ? " active" : "");
+    s2.disabled = !session;
+    s3.disabled = !session;
+  }
   function notice(text) {
-    get("notice").hidden = !text;
-    get("notice").textContent = text;
+    var box = get("notice");
+    box.hidden = !text;
+    box.textContent = text;
+    if (!text) box.className = "";
+    else if (text.indexOf("已一键确认") >= 0) box.className = "notice-good";
+    else if (/(失败|多列|为空|10000|只选一列|连续|换行|请先提供|至少保留)/.test(text)) box.className = "notice-error";
+    else box.className = "";
   }
   function clearCopy() {
     version++;
-    get("copyStatus").textContent = manual.value = "";
+    var status = get("copyStatus");
+    status.textContent = manual.value = "";
+    status.className = "";
+    get("copy").className = "primary";
     manual.hidden = true;
   }
   function close() {
@@ -41,6 +59,7 @@
     get("work").hidden = get("result").hidden = get("extraction").hidden = true;
     get("pasteNames").hidden = true;
     get("start").textContent = session ? "继续核对" : "开始匹配";
+    updateStepper("setup");
     get("inputs").focus();
   }
   function invalidate() {
@@ -50,6 +69,7 @@
     extracted = false;
     mode = "all";
     page = 0;
+    if (get("tableSearch")) get("tableSearch").value = "";
     clearCopy();
     close();
     notice("");
@@ -59,19 +79,23 @@
     get("start").textContent = "开始匹配";
     get("rows").textContent = get("body").textContent = get("original").textContent = "";
     get("draft").value = get("scope").textContent = get("summary").textContent = "";
+    if (get("draftCount")) get("draftCount").textContent = "";
+    updateStepper("setup");
   }
   function paragraph() {
     return columns.inputs && columns.inputs.text && TableInput.isNotice(get("inputs").value);
   }
   function displayColumn(id) {
-    var data = columns[id];
+    var data = columns[id], card = get(id + "Card"), modeEl = get("mode");
     get(id + "Info").textContent = !data ? "尚未输入" : id === "inputs" && paragraph() ?
       "识别到一段文字" : (data.label ? data.label + " · " : "") + data.values.length + " 行";
+    if (card) card.className = data ? "card has-data" : "card";
     get("hint").textContent = paragraph() ? "下一步先核对提取的名称，再匹配全称。" :
-      host ? "可直接粘贴，或在工作表框选一列后点击对应的「读取选区」。" : "两栏均可直接粘贴。数据仅在当前页面处理。";
+      host ? "可直接粘贴，或在工作表框选一列后点击对应的「读取选区」。" : "两栏均可直接粘贴，按 Ctrl+Enter 或 ⌘+Enter 可快速开始。";
     get("start").textContent = paragraph() ? "提取名称" : "开始匹配";
-    get("mode").textContent = (columns.standards && columns.standards.example) ||
-      (columns.inputs && columns.inputs.example) ? "含示例数据" : host ? "WPS 表格 · 只读" : "浏览器试用";
+    var isSample = (columns.standards && columns.standards.example) || (columns.inputs && columns.inputs.example);
+    modeEl.textContent = isSample ? "含示例数据" : host ? "WPS 表格 · 只读" : "浏览器试用";
+    modeEl.className = isSample ? "mode-sample" : host ? "mode-wps" : "mode-browser";
   }
   function setColumn(id, data) {
     columns[id] = data;
@@ -111,6 +135,12 @@
     if (!values.some(function (name) { return name.trim(); })) throw new Error(label + "为空，请重新选择。");
     return values;
   }
+  function updateDraftCount() {
+    var counter = get("draftCount");
+    if (!counter) return;
+    var count = get("draft").value.split("\n").filter(function (s) { return !!s.trim(); }).length;
+    counter.textContent = "共 " + count + " 项";
+  }
   function extract(standards) {
     var original = get("original"), text = get("inputs").value, last = 0;
     original.textContent = "";
@@ -128,8 +158,10 @@
       return item.name;
     }).join("\n");
     original.appendChild(document.createTextNode(text.slice(last)));
+    updateDraftCount();
     get("setup").hidden = true;
     get("extraction").hidden = false;
+    updateStepper("extraction");
     notice(get("draft").value ? "" : "没有提取到名称，请在清单中手动补充。");
   }
   function start(path) {
@@ -211,13 +243,34 @@
   get("keep").onclick = function () { custom(selectedRow, results[selectedRow].original); };
   get("search").oninput = search;
   get("cancel").onclick = close;
+  get("overlay").onclick = function (e) {
+    if (e.target === this) close();
+  };
+  get("draft").oninput = updateDraftCount;
+  if (get("tableSearch")) {
+    get("tableSearch").oninput = function () { page = 0; render(); };
+  }
   document.onkeydown = function (e) {
-    if (get("overlay").hidden) return;
-    if (e.key === "Escape") { e.preventDefault(); close(); }
-    if (e.key === "Tab") {
-      var first = get("cancel"), last = get("keep");
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    if (!get("overlay").hidden) {
+      if (e.key === "Escape") { e.preventDefault(); close(); }
+      if (e.key === "Tab") {
+        var first = get("cancel"), last = get("keep");
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      if (!get("setup").hidden) { e.preventDefault(); get("start").click(); }
+      else if (!get("extraction").hidden) { e.preventDefault(); get("useDraft").click(); }
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === "z" || e.key === "Z")) {
+      var tag = document.activeElement && document.activeElement.tagName;
+      if (!get("work").hidden && tag !== "INPUT" && tag !== "TEXTAREA" && !get("undo").disabled) {
+        e.preventDefault();
+        get("undo").click();
+      }
     }
   };
   function candidateButton(cell, i, candidate) {
@@ -239,10 +292,15 @@
   }
   function renderRow(i) {
     var row = results[i], entry = entries[i], tr = add(get("rows"), "tr", "");
+    var statusText = label(i);
+    tr.className = row.confirmed ? "row-done" : !pending(i) ? "row-quiet" :
+      statusText === "未找到" ? "row-missing" : statusText === "同音待核" ? "row-warn" : "";
     add(tr, "td", line(i));
     add(tr, "td", row.original);
-    var status = add(add(tr, "td", ""), "span", label(i));
-    status.className = "pill " + (row.confirmed ? "good" : !pending(i) ? "quiet" : label(i) === "待确认" ? "" : "warn");
+    var status = add(add(tr, "td", ""), "span", statusText);
+    var pillClass = row.confirmed ? "good" : !pending(i) ? "quiet" :
+      statusText === "待确认" ? "" : statusText === "未找到" ? "danger" : "warn";
+    status.className = "pill" + (pillClass ? " " + pillClass : "");
     var cell = add(add(tr, "td", ""), "div", ""), actions = add(tr, "td", "");
     cell.className = "actions";
     if (!pending(i) && !row.confirmed) {
@@ -255,7 +313,7 @@
       var left = entry.rows.filter(pending).length;
       if (left) button(cell, "应用到其余 " + left + " 行", function () {
         commit(i, function () { session.custom(entry, row.value); });
-      }, "link");
+      }, "link apply-rest");
     } else {
       candidates.slice(0, 3).forEach(function (candidate) { candidateButton(cell, i, candidate); });
       if (candidates.length > 3) {
@@ -272,8 +330,17 @@
     }
     button(actions, row.confirmed ? "改选" : "另选", function () { edit(i, this); }, "link");
   }
+  function matchesQuery(i, query) {
+    var row = results[i], entry = entries[i];
+    if (row.original.toLowerCase().indexOf(query) >= 0) return true;
+    if (row.value.toLowerCase().indexOf(query) >= 0) return true;
+    return entry.candidates.some(function (c) { return c.name.toLowerCase().indexOf(query) >= 0; });
+  }
   function render() {
     results = session.results();
+    var searchInput = get("tableSearch");
+    var rawQuery = searchInput ? searchInput.value.trim() : "";
+    var query = rawQuery.toLowerCase();
     var visible = [], counts = { all: results.length, todo: 0, missing: 0, done: 0 }, unique = 0;
     results.forEach(function (row, i) {
       var todo = pending(i), entry = entries[i], missing = todo && !entry.candidates.length;
@@ -281,13 +348,20 @@
       if (todo && entry.status === "待确认" && entry.candidates.length === 1 && !entry.candidates[0].warning) unique++;
       if (missing) counts.missing++;
       if (row.confirmed) counts.done++;
-      if (mode === "all" || (mode === "todo" && todo) || (mode === "missing" && missing) ||
-          (mode === "done" && row.confirmed)) visible.push(i);
+      if ((mode === "all" || (mode === "todo" && todo) || (mode === "missing" && missing) ||
+          (mode === "done" && row.confirmed)) && (!query || matchesQuery(i, query))) visible.push(i);
     });
     filters.forEach(function (id, i) {
       get(id).textContent = labels[i] + " " + counts[id];
       get(id).setAttribute("aria-pressed", String(mode === id));
     });
+    var fill = get("progressFill");
+    if (fill) {
+      var actionable = counts.todo + counts.done;
+      var pct = actionable ? Math.round((counts.done / actionable) * 100) : 100;
+      fill.style.width = pct + "%";
+      fill.className = counts.todo === 0 ? "complete" : "";
+    }
     var batch = get("confirmUnique");
     batch.disabled = !unique;
     batch.textContent = unique ? "一键确认唯一项（" + unique + "）" : "一键确认唯一项";
@@ -295,7 +369,12 @@
     page = Math.min(page, pages - 1);
     get("rows").textContent = "";
     visible.slice(page * size, (page + 1) * size).forEach(renderRow);
-    if (!visible.length) add(add(get("rows"), "tr", ""), "td", "当前筛选下没有记录").colSpan = 5;
+    if (!visible.length) {
+      var empty = add(add(get("rows"), "tr", ""), "td",
+        rawQuery ? "没有匹配「" + rawQuery + "」的记录" : "当前筛选下没有记录");
+      empty.colSpan = 5;
+      empty.className = "emptyCell";
+    }
     get("undo").disabled = !history.length;
     get("page").textContent = (page + 1) + " / " + pages;
     get("prev").disabled = !page;
@@ -321,6 +400,7 @@
   get("undo").onclick = function () {
     if (!session.undo()) return;
     mode = "all";
+    if (get("tableSearch")) get("tableSearch").value = "";
     page = Math.floor(history.pop() / size);
     notice("");
     render();
@@ -331,13 +411,17 @@
     get("work").hidden = false;
     get("setup").hidden = get("extraction").hidden = true;
     get("pasteNames").hidden = false;
+    updateStepper("work");
     render();
   }
-  get("back").onclick = back;
-  get("preview").onclick = function () {
+  function openPreview() {
+    if (!session) return;
     get("work").hidden = true;
     get("setup").hidden = true;
+    get("extraction").hidden = true;
     get("result").hidden = false;
+    get("pasteNames").hidden = false;
+    updateStepper("result");
     var body = get("body"), left = 0, changed = 0;
     body.textContent = "";
     results.forEach(function (row, i) {
@@ -355,6 +439,17 @@
     body.parentNode.parentNode.scrollTop = 0;
     get("scope").textContent = (extracted ? "通知清单 " : "共 ") + results.length + " 行　·　已调整 " + changed + " 行　·　" +
       (left ? left + " 行待核对，暂留原文" : "全部核对完成");
+  }
+  get("back").onclick = back;
+  get("preview").onclick = openPreview;
+  if (get("stepSetup")) get("stepSetup").onclick = function () {
+    if (get("setup").hidden) editInputs();
+  };
+  if (get("stepWork")) get("stepWork").onclick = function () {
+    if (session && get("work").hidden) back();
+  };
+  if (get("stepResult")) get("stepResult").onclick = function () {
+    if (session && get("result").hidden) openPreview();
   };
   get("copy").onclick = function () {
     clearCopy();
@@ -364,6 +459,7 @@
     }).join("\n");
     function fallback() {
       if (token !== version) return;
+      status.className = "";
       status.textContent = "请按 Ctrl+C 或 ⌘C 复制下方已选内容。";
       manual.hidden = false;
       manual.value = text;
@@ -372,7 +468,14 @@
     }
     try {
       root.navigator.clipboard.writeText(text).then(function () {
-        if (token === version) status.textContent = "已复制 " + results.length + " 行结果。";
+        if (token === version) {
+          status.className = "status-good";
+          status.textContent = "已复制 " + results.length + " 行结果。";
+          get("copy").className = "primary copied";
+          root.setTimeout(function () {
+            if (token === version) get("copy").className = "primary";
+          }, 1800);
+        }
       }, fallback);
     } catch (e) { fallback(); }
   };
@@ -387,7 +490,9 @@
     invalidate();
     setColumn("standards", null);
     setColumn("inputs", null);
-    get("mode").textContent = host ? "WPS 表格 · 只读" : "浏览器试用";
+    var modeEl = get("mode");
+    modeEl.textContent = host ? "WPS 表格 · 只读" : "浏览器试用";
+    modeEl.className = host ? "mode-wps" : "mode-browser";
   };
   function demo() {
     invalidate();

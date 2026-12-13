@@ -1,12 +1,67 @@
 (function (root) {
   "use strict";
   function get(id) { return document.getElementById(id); }
+  var isBrowser = typeof document.querySelectorAll === "function";
   var target = get("target"), source = get("source"), aliases = get("aliases");
   var output = get("body"), message = get("message");
   var filter = get("filter"), copy = get("copy"), manual = get("manual");
   var records = [], visible = [];
   var sourceRows = [], active = null, pageSize = 20;
   var panel = get("candidates"), details = get("candidateBody");
+
+  function countLines(text) {
+    if (!text || !text.trim()) return 0;
+    return text.replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n").length;
+  }
+  function updateCardMeta(id, text, hasHeader, width) {
+    if (!isBrowser) return;
+    var meta = get(id + "Meta"), card = get(id + "Card");
+    var total = countLines(text);
+    if (card) card.className = total ? "card has-data" : "card";
+    if (!meta) return;
+    if (!total) { meta.textContent = "尚未输入"; return; }
+    var dataRows = hasHeader ? Math.max(0, total - 1) : total;
+    meta.textContent = dataRows + " 行 · " + width + " 列";
+  }
+  function updateAliasMeta() {
+    if (!isBrowser) return;
+    var meta = get("aliasMeta");
+    if (!meta) return;
+    var n = aliases.value.split(/\r?\n/).filter(function (s) { return !!s.trim(); }).length;
+    meta.textContent = n ? n + " 条规则" : "未配置";
+  }
+  function syncSelectHighlight(selects) {
+    if (!isBrowser) return;
+    selects.forEach(function (select) {
+      select.className = select.value === "-1" ? "unmapped" : "";
+    });
+  }
+  function syncQuickFilters() {
+    if (!isBrowser) return;
+    var mode = filter.value;
+    var matchedCount = 0;
+    records.forEach(function (row) { if (row.matched) matchedCount++; });
+    var counts = { all: records.length, review: records.length - matchedCount, matched: matchedCount };
+    var defs = [
+      ["qfAll", "all", "全部"],
+      ["qfReview", "review", "待核实"],
+      ["qfMatched", "matched", "唯一命中"]
+    ];
+    defs.forEach(function (item) {
+      var btn = get(item[0]);
+      if (!btn) return;
+      btn.textContent = item[2] + " " + counts[item[1]];
+      btn.setAttribute("aria-pressed", String(mode === item[1]));
+    });
+  }
+  function statusClass(status) {
+    if (status === "别名匹配") return "status-alias";
+    if (status === "多条待核实") return "status-multi";
+    if (status === "未找到") return "status-missing";
+    if (status === "缺少姓名或单位") return "status-incomplete";
+    return "status-exact";
+  }
+
   function closeCandidates() {
     if (active) active.button.setAttribute("aria-expanded", "false");
     active = null;
@@ -31,6 +86,7 @@
   }
   function addCandidates(cell, row) {
     var button = document.createElement("button");
+    button.type = "button";
     button.className = "candidateLink";
     button.textContent = "查看候选（" + row.hits.length + "）";
     button.setAttribute("aria-controls", "candidates");
@@ -50,6 +106,7 @@
     cell.appendChild(button);
   }
   get("closeCandidates").onclick = function () {
+    if (!active) return;
     var button = active.button;
     closeCandidates();
     button.focus();
@@ -59,6 +116,10 @@
   function clearCopy() {
     manual.hidden = true;
     manual.value = get("copyStatus").textContent = "";
+    if (isBrowser) {
+      get("copyStatus").removeAttribute("data-state");
+      copy.className = "soft";
+    }
   }
   function reset() {
     closeCandidates();
@@ -79,13 +140,17 @@
     var field = get(id), header = get(id + "Header"), previous;
     var selects = names.map(function (_, i) {
       var select = get(id + i);
-      select.onchange = reset;
+      select.onchange = function () {
+        syncSelectHighlight(selects);
+        reset();
+      };
       return select;
     });
     function refresh(force) {
       reset();
       var first = field.value.split(/[\r\n]/, 1)[0].split("\t");
       var width = field.value ? first.length : names.length;
+      updateCardMeta(id, field.value, header.checked, width);
       var titles = header.checked ? first.map(function (s) { return s.trim(); }) : [];
       var schema = JSON.stringify([width, titles]);
       if (!force && previous === schema) return;
@@ -101,11 +166,13 @@
         else if (titles.lastIndexOf(names[i]) !== col) col = -1;
         select.value = String(col);
       });
+      syncSelectHighlight(selects);
     }
     field.oninput = header.onchange = function () { refresh(false); };
     refresh(true);
     return {
       refresh: function () { refresh(true); },
+      sync: function () { syncSelectHighlight(selects); },
       read: function () {
         var columns = selects.map(function (select) { return Number(select.value); });
         return root.TableInput.project(field.value, columns, header.checked, label);
@@ -148,6 +215,7 @@
     clearCopy();
     output.textContent = "";
     var mode = filter.value;
+    syncQuickFilters();
     visible = records.filter(function (row) {
       if (mode === "review") return !row.matched;
       if (mode === "matched") return row.matched;
@@ -159,6 +227,7 @@
       row.cells.forEach(function (v, col) {
         var cell = tr.insertCell(-1);
         cell.textContent = v;
+        if (col === 3) cell.className = statusClass(row.status);
         if (col === 4 && row.hits.length > 1) addCandidates(cell, row);
       });
     });
@@ -170,6 +239,27 @@
     return /^[\s\u200b]*[=+@"-]/.test(value) ? "'" + value : value;
   }
   filter.onchange = render;
+  if (isBrowser) {
+    ["qfAll", "qfReview", "qfMatched"].forEach(function (id) {
+      var btn = get(id);
+      if (!btn) return;
+      btn.onclick = function () {
+        filter.value = btn.getAttribute("data-mode");
+        render();
+      };
+    });
+    document.onkeydown = function (e) {
+      if (e.key === "Escape" && active) {
+        e.preventDefault();
+        get("closeCandidates").onclick();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        preview();
+      }
+    };
+  }
   copy.onclick = function () {
     if (!visible.length) return;
     var snapshot = visible, status = get("copyStatus");
@@ -189,11 +279,23 @@
       var clipboard = root.navigator && root.navigator.clipboard;
       if (!clipboard || !clipboard.writeText) return fallback();
       clipboard.writeText(text).then(function () {
-        if (snapshot === visible) status.textContent = "已复制 " + snapshot.length + " 条记录及表头。";
+        if (snapshot === visible) {
+          status.textContent = "已复制 " + snapshot.length + " 条记录及表头。";
+          if (isBrowser) {
+            status.setAttribute("data-state", "ok");
+            copy.className = "soft copied";
+            root.setTimeout(function () {
+              if (snapshot === visible) copy.className = "soft";
+            }, 1800);
+          }
+        }
       }, fallback);
     } catch (e) { fallback(); }
   };
-  aliases.oninput = reset;
+  aliases.oninput = function () {
+    updateAliasMeta();
+    reset();
+  };
   get("preview").onclick = preview;
   get("pickTarget").onclick = function () { pick(target, 2, leftList); };
   get("pickSource").onclick = function () { pick(source, 3, rightList); };
@@ -204,6 +306,7 @@
   }
   get("clear").onclick = function () {
     target.value = source.value = aliases.value = "";
+    updateAliasMeta();
     setHeaders(false);
   };
   get("demo").onclick = function () {
@@ -211,8 +314,10 @@
     target.value = "姓名\t单位\n张伟\t市人社局\n李明\t青川市财政局\n王芳\t市人社局\n赵云\t市教育局";
     source.value = "姓名\t单位\t职务\n张伟\t青川市财政局\t科员\n张伟\t青川市人力资源和社会保障局\t主任\n李明\t青川市财政局\t科长\n王芳\t市人社局\t科员\n王芳\t市人社局\t副科长";
     aliases.value = "青川市人力资源和社会保障局\t市人社局";
+    updateAliasMeta();
     setHeaders(true);
     get("source2").value = "2";
+    rightList.sync();
     preview();
   };
 })(window);

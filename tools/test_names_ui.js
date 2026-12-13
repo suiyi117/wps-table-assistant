@@ -204,6 +204,25 @@
         check(row(6).cells[2].textContent, "待确认");
         check(get("confirmUnique").disabled, false);
         check(get("notice").textContent, "");
+        // 新增交互回归：工作台快捷搜索、步骤条导航与遮罩点击关闭抽屉
+        get("tableSearch").value = "远帆";
+        get("tableSearch").oninput();
+        check(get("rows").rows.length, 1);
+        check(row(0).cells[1].textContent, "远帆公司");
+        get("tableSearch").value = "";
+        get("tableSearch").oninput();
+        check(get("rows").rows.length, 50);
+        action(2, 0);
+        check(get("overlay").hidden, false);
+        get("overlay").click();
+        check(get("overlay").hidden, true);
+        check(get("stepWork").className.indexOf("active") >= 0, true);
+        click("stepResult");
+        check(get("result").hidden, false);
+        check(get("stepResult").className.indexOf("active") >= 0, true);
+        click("stepSetup");
+        check(get("setup").hidden, false);
+        check(get("stepSetup").className.indexOf("active") >= 0, true);
         click("clear");
         click("noticeDemo");
         document.title = "通过 " + count + " 项页面检查";

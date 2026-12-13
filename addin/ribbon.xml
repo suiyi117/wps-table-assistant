@@ -1,11 +1,36 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui" onLoad="ribbon.OnAddinLoad">
-  <ribbon><tabs><tab id="staTab" label="表格助手">
-    <group id="staLookup" label="名单核对">
-      <button id="staMatch" label="智能匹配" onAction="ribbon.OnMatch" supertip="按姓名和单位查找，预览重名和未匹配记录。"/>
-    </group>
-    <group id="staClean" label="数据清洗">
-      <button id="staNames" label="名称匹配" onAction="ribbon.OnNames" supertip="选取标准全称和待整理列，逐行核对简称。"/>
-    </group>
-  </tab></tabs></ribbon>
+  <ribbon startFromScratch="false">
+    <tabs>
+      <tab id="staTab" label="表格助手">
+        <group id="staClean" label="数据清洗">
+          <button id="staNames" label="名称匹配" size="large"
+            getImage="ribbon.GetImage" onAction="ribbon.OnNames"
+            screentip="简称转标准全称 · 通知提取"
+            supertip="选取标准全称列和待整理列（或粘贴整段通知），逐行核对简称、批量确认唯一项并复制结果列。纯本地只读，不修改原工作簿。"/>
+        </group>
+        <group id="staLookup" label="名单核对">
+          <button id="staMatch" label="智能匹配" size="large"
+            getImage="ribbon.GetImage" onAction="ribbon.OnMatch"
+            screentip="姓名与单位联合核对"
+            supertip="读取待查名单和来源名单，支持自选列与单位别名，集中预览重名候选和未找到记录。纯本地只读，不修改原工作簿。"/>
+        </group>
+        <group id="staWorkspace" label="工作台">
+          <button id="staPanel" label="助手侧栏" size="large"
+            getImage="ribbon.GetImage" onAction="ribbon.OnPanel"
+            screentip="打开表格助手侧边面板"
+            supertip="在表格右侧停靠常驻功能面板，主动查看当前选区概况、一键启动工具或查阅操作指南。"/>
+          <separator id="staSepWorkspace"/>
+          <button id="staGuide" label="使用指南" size="normal"
+            getImage="ribbon.GetImage" onAction="ribbon.OnGuide"
+            screentip="操作步骤与快捷键"
+            supertip="查看标准选区要求、快捷键速查与浏览器备用路径。"/>
+          <button id="staBoundary" label="只读边界" size="normal"
+            getImage="ribbon.GetImage" onAction="ribbon.OnBoundary"
+            screentip="本地只读 · 零写入说明"
+            supertip="当前版本仅读取用户主动框选的区域，不修改原工作簿，不上传或持久保存名单数据。"/>
+        </group>
+      </tab>
+    </tabs>
+  </ribbon>
 </customUI>

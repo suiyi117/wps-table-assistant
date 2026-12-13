@@ -8,61 +8,120 @@
 </head>
 <body>
 <main>
-<header><h1>智能匹配</h1><span>本地处理 · 只读预览</span><button id="demo">载入示例</button><button id="clear">清空</button></header>
-<p>粘贴连续区域，按需选择列。按姓名和单位同时查找，只有唯一命中才显示返回值。</p>
-<div class="pair">
-<section><div><label for="target">待查名单</label><button id="pickTarget">读取选区</button></div>
-<label class="header-option"><input type="checkbox" id="targetHeader">首行为表头</label>
-<textarea id="target" placeholder="默认顺序为姓名、单位，可包含额外列" spellcheck="false"></textarea>
-<div class="columns">
-<label>姓名<select id="target0" aria-label="待查名单姓名列"></select></label>
-<label>单位<select id="target1" aria-label="待查名单单位列"></select></label>
-</div></section>
-<section><div><label for="source">来源名单</label><button id="pickSource">读取选区</button></div>
-<label class="header-option"><input type="checkbox" id="sourceHeader">首行为表头</label>
-<textarea id="source" placeholder="默认顺序为姓名、单位、返回值，可包含额外列" spellcheck="false"></textarea>
-<div class="columns">
-<label>姓名<select id="source0" aria-label="来源名单姓名列"></select></label>
-<label>单位<select id="source1" aria-label="来源名单单位列"></select></label>
-<label>返回值<select id="source2" aria-label="来源名单返回值列"></select></label>
-</div></section>
+<header>
+  <div class="brand">
+    <svg class="logo" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+      <defs>
+        <linearGradient id="matchGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#3360e8"/>
+          <stop offset="100%" stop-color="#1b3bb0"/>
+        </linearGradient>
+      </defs>
+      <rect width="32" height="32" rx="9" fill="url(#matchGrad)"/>
+      <path stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M7.5 10h7v12h-7zM17.5 10h7v12h-7zM14.5 16h3"/>
+    </svg>
+    <h1>智能匹配</h1>
+    <span class="modeBadge">本地处理 · 只读预览</span>
+  </div>
+  <div class="headerActions">
+    <button type="button" id="demo" class="link">载入示例</button>
+    <span class="divider" aria-hidden="true"></span>
+    <button type="button" id="clear" class="link danger">清空</button>
+  </div>
+</header>
+<div class="content">
+  <p class="intro">粘贴连续区域或读取选区，按需映射字段列。按「姓名 + 单位」联合匹配，仅唯一命中时返回对应字段。</p>
+  <div class="pair">
+    <section class="card" id="targetCard">
+      <div class="cardHead">
+        <span class="badgeNum">01 待查</span>
+        <label for="target">待查名单</label>
+        <span id="targetMeta" class="metaInfo">尚未输入</span>
+        <button type="button" id="pickTarget" class="soft"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M6.5 2.5v11M2.5 6.5h11"/></svg>读取选区</button>
+      </div>
+      <div class="cardSub">
+        <label class="header-option"><input type="checkbox" id="targetHeader"><span>首行为表头</span></label>
+      </div>
+      <textarea id="target" placeholder="默认顺序为姓名、单位，可包含额外列（制表符分列）" spellcheck="false"></textarea>
+      <div class="columns">
+        <label>姓名<select id="target0" aria-label="待查名单姓名列"></select></label>
+        <label>单位<select id="target1" aria-label="待查名单单位列"></select></label>
+      </div>
+    </section>
+    <section class="card" id="sourceCard">
+      <div class="cardHead">
+        <span class="badgeNum">02 来源</span>
+        <label for="source">来源名单</label>
+        <span id="sourceMeta" class="metaInfo">尚未输入</span>
+        <button type="button" id="pickSource" class="soft"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M6.5 2.5v11M2.5 6.5h11"/></svg>读取选区</button>
+      </div>
+      <div class="cardSub">
+        <label class="header-option"><input type="checkbox" id="sourceHeader"><span>首行为表头</span></label>
+      </div>
+      <textarea id="source" placeholder="默认顺序为姓名、单位、返回值，可包含额外列（制表符分列）" spellcheck="false"></textarea>
+      <div class="columns">
+        <label>姓名<select id="source0" aria-label="来源名单姓名列"></select></label>
+        <label>单位<select id="source1" aria-label="来源名单单位列"></select></label>
+        <label>返回值<select id="source2" aria-label="来源名单返回值列"></select></label>
+      </div>
+    </section>
+  </div>
+  <section class="card aliasCard">
+    <div class="cardHead">
+      <span class="badgeOpt">选填</span>
+      <label for="aliases">单位别名</label>
+      <span id="aliasMeta" class="metaInfo">未配置</span>
+    </div>
+    <p class="cardDesc">每行一个单位，第一列填标准全称，后续各列填简称（制表符分列）。仅本次窗口有效。</p>
+    <textarea id="aliases" placeholder="例如：青川市人力资源和社会保障局	市人社局	人社局" spellcheck="false"></textarea>
+  </section>
+  <footer class="actionCard">
+    <button type="button" id="preview" class="primary"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 3.5l8 4.5-8 4.5v-9z"/></svg>预览匹配</button>
+    <span id="message" role="status"></span>
+  </footer>
+  <div id="controls" hidden>
+    <div class="toolbar">
+      <div id="quickFilters" class="segmented" role="group" aria-label="快捷状态筛选">
+        <button type="button" id="qfAll" data-mode="all" aria-pressed="true">全部</button>
+        <button type="button" id="qfReview" data-mode="review" aria-pressed="false">待核实</button>
+        <button type="button" id="qfMatched" data-mode="matched" aria-pressed="false">唯一命中</button>
+      </div>
+      <div class="filterSelectWrap">
+        <label for="filter">细项</label>
+        <select id="filter">
+          <option value="all">全部</option>
+          <option value="review">待核实</option>
+          <option>多条待核实</option>
+          <option>未找到</option>
+          <option>缺少姓名或单位</option>
+          <option value="matched">唯一命中（含别名）</option>
+          <option>别名匹配</option>
+          <option>唯一匹配</option>
+        </select>
+      </div>
+      <span id="shown" role="status"></span>
+      <button type="button" id="copy" class="soft"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M4 13H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1"/></svg>复制当前结果（含表头）</button>
+    </div>
+    <div id="copyStatus" role="status"></div>
+    <textarea id="manual" readonly hidden aria-label="手动复制当前结果" spellcheck="false"></textarea>
+  </div>
+  <section id="candidates" class="card inspectorCard" hidden aria-labelledby="candidateTitle">
+    <div class="inspectorHead">
+      <h2 id="candidateTitle"></h2>
+      <button type="button" id="closeCandidates">收起候选</button>
+    </div>
+    <p class="cardDesc">仅供核对，不影响匹配和复制结果（按 Esc 可收起）。</p>
+    <div class="results innerTable"><table>
+      <thead><tr><th>来源序号</th><th>来源姓名</th><th>来源单位</th><th>返回值</th></tr></thead>
+      <tbody id="candidateBody"></tbody>
+    </table></div>
+    <div id="pages"><button type="button" id="previous">上一页</button><span id="pageInfo" role="status"></span><button type="button" id="next">下一页</button></div>
+  </section>
+  <div class="results tableCard"><table hidden id="results">
+    <thead><tr id="headings"><th>待查序号</th><th>姓名</th><th>单位</th><th>状态</th><th>来源序号</th><th>返回值</th></tr></thead>
+    <tbody id="body"></tbody>
+  </table></div>
 </div>
-<section><label for="aliases">单位别名（选填）</label>
-<p>每行一个单位，第一列填全称，后续各列填简称。仅本次窗口有效。</p>
-<textarea id="aliases" placeholder="从表格粘贴全称和简称，用制表符分列" spellcheck="false"></textarea></section>
-<footer><button id="preview">预览匹配</button><span id="message" role="status"></span></footer>
-<div id="controls" hidden>
-<div class="toolbar">
-<label for="filter">筛选结果</label>
-<select id="filter">
-<option value="all">全部</option>
-<option value="review">待核实</option>
-<option>多条待核实</option>
-<option>未找到</option>
-<option>缺少姓名或单位</option>
-<option value="matched">唯一命中（含别名）</option>
-<option>别名匹配</option>
-<option>唯一匹配</option>
-</select>
-<span id="shown" role="status"></span>
-<button id="copy">复制当前结果（含表头）</button>
-</div>
-<div id="copyStatus" role="status"></div>
-<textarea id="manual" readonly hidden aria-label="手动复制当前结果" spellcheck="false"></textarea>
-</div>
-<section id="candidates" hidden aria-labelledby="candidateTitle">
-<div><h2 id="candidateTitle"></h2><button id="closeCandidates">收起候选</button></div>
-<p>仅供核对，不影响匹配和复制结果。</p>
-<div class="results"><table>
-<thead><tr><th>来源序号</th><th>来源姓名</th><th>来源单位</th><th>返回值</th></tr></thead>
-<tbody id="candidateBody"></tbody>
-</table></div>
-<div id="pages"><button id="previous">上一页</button><span id="pageInfo" role="status"></span><button id="next">下一页</button></div>
-</section>
-<div class="results"><table hidden id="results">
-<thead><tr id="headings"><th>待查序号</th><th>姓名</th><th>单位</th><th>状态</th><th>来源序号</th><th>返回值</th></tr></thead>
-<tbody id="body"></tbody>
-</table></div>
 </main>
 <script src="../js/match.js"></script>
 <script src="../js/input.js"></script>
