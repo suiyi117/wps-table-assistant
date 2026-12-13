@@ -4,26 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>表格助手 · 工作台</title>
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="panel.css">
 </head>
 <body>
 <main>
   <header>
     <div class="brand">
-      <svg class="logo" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
-        <defs>
-          <linearGradient id="panelBrand" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#3360e8"/>
-            <stop offset="100%" stop-color="#1b3bb0"/>
-          </linearGradient>
-        </defs>
-        <rect width="32" height="32" rx="8.5" fill="url(#panelBrand)"/>
-        <path stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M8 9h16v5H8zM8 18h7v5H8zM18.5 20.5l2.5 2.5 4.5-5"/>
+      <svg class="logo" width="28" height="28" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
+        <path d="M1 3h10v6H1zm0 8h10v6H1zm0 8h10v6H1zM13 3h14v6H13zm0 8h9v6h-9z"/>
+        <path d="m15 22 4 3 7-9" fill="none" stroke="currentColor" stroke-width="3"/>
       </svg>
-      <div>
-        <h1>表格助手</h1>
-        <p class="subtitle">只读核对工作台</p>
-      </div>
+      <h1>表格助手</h1>
     </div>
     <span id="envBadge" class="envBadge">浏览器预览</span>
   </header>
@@ -38,39 +30,19 @@
     </section>
 
     <section class="tools" aria-label="核心工具">
-      <article class="card toolCard">
-        <div class="toolHead">
-          <div class="toolIcon namesIcon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h18v6H7zM7 18h7v6H7zM18 21l3 3 5-6"/></svg>
-          </div>
-          <div class="toolMeta">
-            <span class="badgeNum">01 数据清洗</span>
-            <h2>名称匹配</h2>
-          </div>
-        </div>
-        <p class="toolDesc">对照标准全称表逐行核对简称，支持整段通知提取、同音风险提示与一键确认唯一项。</p>
-        <div class="tags">
-          <span>单列选区</span><span>整段通知</span><span>一键确认唯一项</span>
-        </div>
-        <button type="button" id="openNames" class="primary fullBtn">打开名称匹配</button>
-      </article>
+      <button type="button" class="tool" id="openNames" aria-label="打开名称匹配">
+        <svg width="30" height="28" viewBox="0 0 30 28" aria-hidden="true">
+          <path d="M2 4h10v4H2zM2 12h7v4H2zM16 4h12v4H16zM13 12h15v4H13zM2 20h10v4H2zM16 20h12v4H16z" stroke="currentColor" fill="none" stroke-width="1.5"/>
+        </svg>
+        <span><strong>名称匹配</strong>从名单或通知中提取简称，逐行确认对应的全称。</span>
+      </button>
 
-      <article class="card toolCard">
-        <div class="toolHead">
-          <div class="toolIcon matchIcon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 10h7v12h-7zM17.5 10h7v12h-7zM14.5 16h3"/></svg>
-          </div>
-          <div class="toolMeta">
-            <span class="badgeNum">02 名单核对</span>
-            <h2>智能匹配</h2>
-          </div>
-        </div>
-        <p class="toolDesc">按「姓名 + 单位」联合查找来源名单，支持自选列、临时单位别名与重名候选分页核对。</p>
-        <div class="tags">
-          <span>自选列映射</span><span>单位别名</span><span>候选分页</span>
-        </div>
-        <button type="button" id="openMatch" class="soft fullBtn">打开智能匹配</button>
-      </article>
+      <button type="button" class="tool" id="openMatch" aria-label="打开智能匹配">
+        <svg width="30" height="28" viewBox="0 0 30 28" aria-hidden="true">
+          <path d="M2 4h10v20H2zM18 4h10v20H18zM2 10h10m6 0h10M2 17h26" stroke="currentColor" fill="none" stroke-width="1.5"/>
+        </svg>
+        <span><strong>智能匹配</strong>按姓名和单位查找职务等信息，核对重名和缺项。</span>
+      </button>
     </section>
 
     <section class="card infoCard" id="infoCard">
@@ -81,23 +53,23 @@
 
       <div id="guideSection" role="tabpanel" aria-labelledby="tabGuide">
         <ol class="guideList">
-          <li><strong>框选连续区域</strong>：名称匹配每次选 1 列（不含表头）；智能匹配待查至少 2 列、来源至少 3 列，单次上限 10,000 行。</li>
-          <li><strong>浮窗内点击「读取选区」</strong>：浮窗为非模态，保持打开即可切回表格换选下一张工作表。</li>
-          <li><strong>核对后复制结果</strong>：在预览页一键复制，粘贴回空白列；自动复制受限时按 <kbd>Ctrl+C</kbd> / <kbd>⌘C</kbd> 手动复制。</li>
+          <li><strong>框选连续区域</strong>名称匹配每次选 1 列（不含表头）。智能匹配待查至少 2 列、来源至少 3 列，单次上限 10,000 行。</li>
+          <li><strong>分别点击「读取选区」</strong>每栏可从下拉框固定来源窗口。切换窗口不会自动读取，选择「跟随当前窗口」可解除固定。</li>
+          <li><strong>核对后复制结果</strong>侧栏模式点「送回侧栏」，独立浮窗点「完成核对」，再复制到空白区域。也可直接在浮窗复制。自动复制受限时按 <kbd>Ctrl+C</kbd> / <kbd>⌘C</kbd> 手动复制。</li>
         </ol>
         <div class="shortcuts">
           <div class="shortcutRow"><span>开始匹配 / 预览</span><kbd>Ctrl / ⌘ + Enter</kbd></div>
           <div class="shortcutRow"><span>撤销上一步确认</span><kbd>Ctrl / ⌘ + Z</kbd></div>
-          <div class="shortcutRow"><span>关闭抽屉 / 候选详情</span><kbd>Esc</kbd></div>
+          <div class="shortcutRow"><span>关闭选择窗口 / 候选详情</span><kbd>Esc</kbd></div>
         </div>
       </div>
 
       <div id="boundarySection" role="tabpanel" aria-labelledby="tabBoundary" hidden>
         <ul class="boundaryList">
-          <li><strong>主动触发读取</strong>：打开插件时不读取表格，仅在您点击「读取选区」或「检测当前选区」时读取。</li>
-          <li><strong>绝不修改工作簿</strong>：全流程只读预览，不会向原单元格写入、覆盖或新建工作表。</li>
-          <li><strong>零网络上传</strong>：所有简称推荐、拼音容错与名单核对均在本地内存完成。</li>
-          <li><strong>关闭即清空</strong>：不持久化名单、别名或确认记录，关闭窗口后自动丢弃。</li>
+          <li><strong>主动触发读取</strong>打开插件时不读取表格，仅在您点击「读取选区」或「检测当前选区」时读取。</li>
+          <li><strong>绝不修改工作簿</strong>全流程只读预览，不会向原单元格写入、覆盖或新建工作表。</li>
+          <li><strong>零网络上传</strong>所有简称推荐、拼音容错与名单核对均在本地内存完成。</li>
+          <li><strong>仅保留在内存中</strong>隐藏侧栏仍可能保留本批数据。使用后点「清空」，独立浮窗关闭后丢弃数据。</li>
         </ul>
       </div>
     </section>
@@ -105,6 +77,7 @@
     <div id="panelNotice" role="status" hidden></div>
   </div>
 </main>
+<script src="../js/input.js"></script>
 <script src="panel.js"></script>
 </body>
 </html>

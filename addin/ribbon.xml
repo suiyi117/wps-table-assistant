@@ -7,13 +7,13 @@
           <button id="staNames" label="名称匹配" size="large"
             getImage="ribbon.GetImage" onAction="ribbon.OnNames"
             screentip="简称转标准全称 · 通知提取"
-            supertip="选取标准全称列和待整理列（或粘贴整段通知），逐行核对简称、批量确认唯一项并复制结果列。纯本地只读，不修改原工作簿。"/>
+            supertip="在侧栏选取标准全称列和待整理列（或粘贴整段通知），逐行核对简称、批量确认唯一项并复制结果列。纯本地只读，不修改原工作簿。"/>
         </group>
         <group id="staLookup" label="名单核对">
           <button id="staMatch" label="智能匹配" size="large"
             getImage="ribbon.GetImage" onAction="ribbon.OnMatch"
             screentip="姓名与单位联合核对"
-            supertip="读取待查名单和来源名单，支持自选列与单位别名，集中预览重名候选和未找到记录。纯本地只读，不修改原工作簿。"/>
+            supertip="在侧栏读取待查名单和来源名单，浮窗支持自选列与单位别名，集中预览重名候选和未找到记录。纯本地只读，不修改原工作簿。"/>
         </group>
         <group id="staWorkspace" label="工作台">
           <button id="staPanel" label="助手侧栏" size="large"

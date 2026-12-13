@@ -5,7 +5,7 @@
   var target = get("target"), source = get("source"), aliases = get("aliases");
   var output = get("body"), message = get("message");
   var filter = get("filter"), copy = get("copy"), manual = get("manual");
-  var records = [], visible = [];
+  var records = [], visible = [], priority = false;
   var sourceRows = [], active = null, pageSize = 20;
   var panel = get("candidates"), details = get("candidateBody");
 
@@ -206,6 +206,7 @@
         };
       });
       message.textContent = "共 " + left.length + " 条，唯一命中 " + count + " 条，待核实 " + (left.length - count) + " 条。两份名单的序号均从 1 开始，不含表头。";
+      if (priority && count < records.length) filter.value = "review";
       get("controls").hidden = false;
       render();
     } catch (e) { report(e); }
@@ -233,6 +234,7 @@
     });
     get("shown").textContent = visible.length ? "显示 " + visible.length + " 条" : "没有符合条件的记录";
     copy.disabled = get("results").hidden = !visible.length;
+    if (isBrowser) get("deliver").disabled = !visible.length;
   }
   function asText(value) {
     // 将可能被表格当作公式或引号字段解析的内容按文本复制。
@@ -260,12 +262,14 @@
       }
     };
   }
-  copy.onclick = function () {
-    if (!visible.length) return;
-    var snapshot = visible, status = get("copyStatus");
+  function copyText(snapshot) {
     var headings = Array.prototype.map.call(get("headings").cells, function (th) { return th.textContent; });
     var lines = snapshot.map(function (row) { return row.cells.map(asText).join("\t"); });
-    var text = headings.join("\t") + "\n" + lines.join("\n");
+    return headings.join("\t") + "\n" + lines.join("\n");
+  }
+  copy.onclick = function () {
+    if (!visible.length) return;
+    var snapshot = visible, status = get("copyStatus"), text = copyText(snapshot);
     clearCopy();
     function fallback() {
       if (snapshot !== visible) return;
@@ -320,4 +324,38 @@
     rightList.sync();
     preview();
   };
+  var settings = ["target0", "target1", "source0", "source1", "source2", "aliases", "filter"];
+  if (root.TableBridge) root.TableBridge.receive(function (snapshot) {
+    var state = snapshot.state;
+    priority = !!snapshot.priority;
+    target.value = snapshot.fields.first.text;
+    source.value = snapshot.fields.second.text;
+    target.readOnly = source.readOnly = true;
+    ["demo", "clear", "pickTarget", "pickSource"].forEach(function (id) { get(id).hidden = true; });
+    document.querySelector(".intro").textContent = "请设置表头与字段。请返回输入区修改原始名单。";
+    get("targetHeader").checked = !!(state && state.targetHeader);
+    get("sourceHeader").checked = !!(state && state.sourceHeader);
+    leftList.refresh();
+    rightList.refresh();
+    if (state) {
+      settings.forEach(function (id) { get(id).value = state[id]; });
+      leftList.sync();
+      rightList.sync();
+      updateAliasMeta();
+      preview();
+      filter.value = state.filter;
+      render();
+      get("controls").scrollIntoView();
+    }
+  }, function () {
+    if (!visible.length) return;
+    var state = { targetHeader: get("targetHeader").checked, sourceHeader: get("sourceHeader").checked };
+    settings.forEach(function (id) { state[id] = get(id).value; });
+    var count = visible.filter(function (item) { return !item.matched; }).length;
+    return {
+      state: state, text: copyText(visible),
+      summary: "共 " + records.length + " 条 · 当前筛选 " + visible.length + " 条\n其中待核实 " +
+        count + " 条，复制包含六列表头。"
+    };
+  });
 })(window);

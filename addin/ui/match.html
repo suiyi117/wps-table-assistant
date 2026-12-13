@@ -4,21 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>智能匹配 · 表格助手</title>
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="match.css">
 </head>
 <body>
 <main>
 <header>
   <div class="brand">
-    <svg class="logo" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-      <defs>
-        <linearGradient id="matchGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#3360e8"/>
-          <stop offset="100%" stop-color="#1b3bb0"/>
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill="url(#matchGrad)"/>
-      <path stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M7.5 10h7v12h-7zM17.5 10h7v12h-7zM14.5 16h3"/>
+    <svg class="logo" width="28" height="28" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
+      <path d="M1 3h10v6H1zm0 8h10v6H1zm0 8h10v6H1zM13 3h14v6H13zm0 8h9v6h-9z"/>
+      <path d="m15 22 4 3 7-9" fill="none" stroke="currentColor" stroke-width="3"/>
     </svg>
     <h1>智能匹配</h1>
     <span class="modeBadge">本地处理 · 只读预览</span>
@@ -30,11 +25,11 @@
   </div>
 </header>
 <div class="content">
-  <p class="intro">粘贴连续区域或读取选区，按需映射字段列。按「姓名 + 单位」联合匹配，仅唯一命中时返回对应字段。</p>
+  <p class="intro">从表格粘贴名单（制表符分列），或读取连续选区。姓名和单位同时匹配且只有一条记录时，才会填入返回值。</p>
   <div class="pair">
     <section class="card" id="targetCard">
       <div class="cardHead">
-        <span class="badgeNum">01 待查</span>
+        <span class="columnKey" aria-hidden="true">A</span>
         <label for="target">待查名单</label>
         <span id="targetMeta" class="metaInfo">尚未输入</span>
         <button type="button" id="pickTarget" class="soft"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M6.5 2.5v11M2.5 6.5h11"/></svg>读取选区</button>
@@ -42,7 +37,7 @@
       <div class="cardSub">
         <label class="header-option"><input type="checkbox" id="targetHeader"><span>首行为表头</span></label>
       </div>
-      <textarea id="target" placeholder="默认顺序为姓名、单位，可包含额外列（制表符分列）" spellcheck="false"></textarea>
+      <textarea id="target" placeholder="姓名　　单位" spellcheck="false"></textarea>
       <div class="columns">
         <label>姓名<select id="target0" aria-label="待查名单姓名列"></select></label>
         <label>单位<select id="target1" aria-label="待查名单单位列"></select></label>
@@ -50,7 +45,7 @@
     </section>
     <section class="card" id="sourceCard">
       <div class="cardHead">
-        <span class="badgeNum">02 来源</span>
+        <span class="columnKey" aria-hidden="true">B</span>
         <label for="source">来源名单</label>
         <span id="sourceMeta" class="metaInfo">尚未输入</span>
         <button type="button" id="pickSource" class="soft"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M6.5 2.5v11M2.5 6.5h11"/></svg>读取选区</button>
@@ -58,7 +53,7 @@
       <div class="cardSub">
         <label class="header-option"><input type="checkbox" id="sourceHeader"><span>首行为表头</span></label>
       </div>
-      <textarea id="source" placeholder="默认顺序为姓名、单位、返回值，可包含额外列（制表符分列）" spellcheck="false"></textarea>
+      <textarea id="source" placeholder="姓名　　单位　　返回值（如职务）" spellcheck="false"></textarea>
       <div class="columns">
         <label>姓名<select id="source0" aria-label="来源名单姓名列"></select></label>
         <label>单位<select id="source1" aria-label="来源名单单位列"></select></label>
@@ -68,15 +63,15 @@
   </div>
   <section class="card aliasCard">
     <div class="cardHead">
-      <span class="badgeOpt">选填</span>
       <label for="aliases">单位别名</label>
+      <span class="metaInfo">选填</span>
       <span id="aliasMeta" class="metaInfo">未配置</span>
     </div>
-    <p class="cardDesc">每行一个单位，第一列填标准全称，后续各列填简称（制表符分列）。仅本次窗口有效。</p>
+    <p class="cardDesc">每行一个单位，先填全称，再填简称，用制表符分隔。仅本次有效。</p>
     <textarea id="aliases" placeholder="例如：青川市人力资源和社会保障局	市人社局	人社局" spellcheck="false"></textarea>
   </section>
   <footer class="actionCard">
-    <button type="button" id="preview" class="primary"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 3.5l8 4.5-8 4.5v-9z"/></svg>预览匹配</button>
+    <button type="button" id="preview" class="primary">预览匹配</button>
     <span id="message" role="status"></span>
   </footer>
   <div id="controls" hidden>
@@ -101,6 +96,7 @@
       </div>
       <span id="shown" role="status"></span>
       <button type="button" id="copy" class="soft"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M4 13H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1"/></svg>复制当前结果（含表头）</button>
+      <button type="button" id="deliver" class="primary" hidden>送回侧栏</button>
     </div>
     <div id="copyStatus" role="status"></div>
     <textarea id="manual" readonly hidden aria-label="手动复制当前结果" spellcheck="false"></textarea>
@@ -125,6 +121,8 @@
 </main>
 <script src="../js/match.js"></script>
 <script src="../js/input.js"></script>
+<div id="transferStatus" role="status" hidden></div>
+<script src="bridge.js"></script>
 <script src="match.js"></script>
 </body>
 </html>

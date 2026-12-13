@@ -24,7 +24,11 @@
 
   function launch(page, title, width, height) {
     showNotice("");
-    var url = root.location.href.split(/[?#]/)[0].replace(/[^/]*$/, page + ".html");
+    if (!root.location.hash && host && (host.CreateTaskPane || (host.Application && host.Application.CreateTaskPane))) {
+      root.location.replace("dock.html?from=panel#" + page);
+      return;
+    }
+    var url = root.location.href.split(/[?#]/)[0].replace(/[^/]*$/, "dock.html?floating#" + page);
     if (host && typeof host.ShowDialog === "function") {
       var size = fitSize(width, height);
       try {
@@ -36,7 +40,7 @@
       }
       return;
     }
-    root.location.href = page + ".html";
+    root.location.href = url;
   }
 
   function inspectSelection() {
@@ -52,7 +56,7 @@
       var addr = "";
       var sheet = "";
       try {
-        addr = typeof range.Address === "string" ? range.Address.replace(/\$/g, "") : "";
+        addr = root.TableInput.rangeAddress(range);
         sheet = range.Worksheet && range.Worksheet.Name ? range.Worksheet.Name + "!" : "";
       } catch (ignore) {}
       var prefix = (sheet || addr ? sheet + addr + " · " : "") + rows + " 行 × " + cols + " 列";

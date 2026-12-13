@@ -4,31 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>名称匹配 · 表格助手</title>
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="names.css">
 </head>
 <body>
 <main>
 <header>
   <div class="brand">
-    <svg class="logo" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-      <defs>
-        <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#3360e8"/>
-          <stop offset="100%" stop-color="#1b3bb0"/>
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill="url(#brandGrad)"/>
-      <path stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M8 9h16v5H8zM8 18h7v5H8zM18.5 20.5l2.5 2.5 4.5-5"/>
+    <svg class="logo" width="28" height="28" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
+      <path d="M1 3h10v6H1zm0 8h10v6H1zm0 8h10v6H1zM13 3h14v6H13zm0 8h9v6h-9z"/>
+      <path d="m15 22 4 3 7-9" fill="none" stroke="currentColor" stroke-width="3"/>
     </svg>
     <h1>名称匹配</h1>
     <span id="mode"></span>
   </div>
   <nav id="stepper" aria-label="处理步骤">
-    <button type="button" id="stepSetup" class="step active" data-step="setup"><span class="stepNum">1</span><span>导入</span></button>
-    <span class="stepArrow" aria-hidden="true"></span>
-    <button type="button" id="stepWork" class="step" data-step="work" disabled><span class="stepNum">2</span><span>核对</span></button>
-    <span class="stepArrow" aria-hidden="true"></span>
-    <button type="button" id="stepResult" class="step" data-step="result" disabled><span class="stepNum">3</span><span>预览</span></button>
+    <button type="button" id="stepSetup" class="step active" data-step="setup"><span class="stepNum">01</span><span>导入</span></button>
+    <button type="button" id="stepWork" class="step" data-step="work" disabled><span class="stepNum">02</span><span>核对</span></button>
+    <button type="button" id="stepResult" class="step" data-step="result" disabled><span class="stepNum">03</span><span>预览</span></button>
   </nav>
   <div class="headerActions">
     <button type="button" class="right" id="pasteNames" hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 2.5l2 2L6 12H4v-2l7.5-7.5z"/></svg>编辑输入</button>
@@ -43,12 +36,12 @@
   <div id="paste" class="fields">
     <article class="card" id="standardsCard">
       <div class="entryHead">
-        <span class="badgeNum">01 基准库</span>
+        <span class="columnKey" aria-hidden="true">A</span>
         <label for="standards">标准名称库</label>
         <button type="button" id="pickStandards" class="right soft" hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M6.5 2.5v11M2.5 6.5h11"/></svg>读取选区</button>
       </div>
-      <p class="cardDesc">用来查找的标准全称，每行一个，不含表头。</p>
-      <textarea id="standards" spellcheck="false" placeholder="在此粘贴标准全称，例如&#10;青河中路社区&#10;青河西路社区&#10;云城市人民政府办公室"></textarea>
+      <p class="cardDesc">粘贴一列标准全称，每行一个，不含表头。</p>
+      <textarea id="standards" spellcheck="false" placeholder="例如　青河中路社区&#10;　　　青河西路社区&#10;　　　云城市人民政府办公室"></textarea>
       <div class="entryFoot">
         <small id="standardsInfo" class="metaInfo"></small>
         <button type="button" class="link danger right" id="clearStandards">清空此栏</button>
@@ -56,12 +49,12 @@
     </article>
     <article class="card" id="inputsCard">
       <div class="entryHead">
-        <span class="badgeNum">02 待整理</span>
+        <span class="columnKey" aria-hidden="true">B</span>
         <label for="inputs">待匹配名称</label>
         <button type="button" id="pickInputs" class="right soft" hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M6.5 2.5v11M2.5 6.5h11"/></svg>读取选区</button>
       </div>
-      <p class="cardDesc">输入简称、逐行名单，或直接粘贴一整段会议通知。</p>
-      <textarea id="inputs" spellcheck="false" placeholder="例如&#10;参加会议的单位有青中、青西社区、市府办，请各单位按时参加。"></textarea>
+      <p class="cardDesc">逐行输入简称，也可以粘贴整段通知。</p>
+      <textarea id="inputs" spellcheck="false" placeholder="例如　青中&#10;　　　青西社区&#10;　　　市府办"></textarea>
       <div class="entryFoot">
         <small id="inputsInfo" class="metaInfo"></small>
         <button type="button" class="link danger right" id="clearInputs">清空此栏</button>
@@ -137,6 +130,7 @@
     </div>
     <button type="button" id="back" class="right">返回核对</button>
     <button type="button" id="copy" class="primary"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M4 13H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1"/></svg>复制结果列</button>
+    <button type="button" id="deliver" class="primary" hidden>送回侧栏</button>
   </div>
   <div role="status" id="copyStatus"></div>
   <textarea hidden id="manual" readonly aria-label="手动复制结果"></textarea>
@@ -178,6 +172,8 @@
 <script src="../js/pinyin.js"></script>
 <script src="../js/names.js"></script>
 <script src="../js/samples.js"></script>
+<div id="transferStatus" role="status" hidden></div>
+<script src="bridge.js"></script>
 <script src="names.js"></script>
 </body>
 </html>

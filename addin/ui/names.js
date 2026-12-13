@@ -453,10 +453,7 @@
   };
   get("copy").onclick = function () {
     clearCopy();
-    var token = version, status = get("copyStatus");
-    var text = results.map(function (row) {
-      return /^[\s\u200b]*[=+@"-]/.test(row.value) ? "'" + row.value : row.value;
-    }).join("\n");
+    var token = version, status = get("copyStatus"), text = TableBridge.nameText(results);
     function fallback() {
       if (token !== version) return;
       status.className = "";
@@ -517,4 +514,47 @@
     start();
   };
   get("clear").onclick();
+  if (root.TableBridge) root.TableBridge.receive(function (snapshot) {
+    function restore(id, field) {
+      if (field.selection) setColumn(id, field.selection);
+      else {
+        get(id).value = field.text;
+        get(id).oninput();
+      }
+      get(id).readOnly = true;
+    }
+    restore("standards", snapshot.fields.first);
+    restore("inputs", snapshot.fields.second);
+    ["demo", "noticeDemo", "clear", "pickStandards", "pickInputs", "clearStandards", "clearInputs"].forEach(function (id) {
+      get(id).hidden = true;
+    });
+    get("pasteNames").textContent = "查看输入";
+    get("mode").textContent = "详细核对";
+    get("hint").textContent = "请返回输入区修改原始名单。";
+    var state = snapshot.state;
+    if (state && state.extracted) get("draft").value = state.draft;
+    start(state ? (state.extracted ? "draft" : "lines") : "");
+    if (state && session) {
+      state.choices.forEach(function (choice, i) {
+        if (choice !== null) session.custom(entries[i], choice, [i]);
+      });
+      var focus = snapshot.focusRow;
+      if (typeof focus === "number") page = Math.floor(focus / size);
+      render();
+      if (typeof focus === "number") {
+        var target = get("rows").rows[focus % size];
+        target.className += " focusRow";
+        target.scrollIntoView({ block: "center" });
+      }
+    }
+  }, function () {
+    return {
+      text: TableBridge.nameText(results),
+      summary: get("scope").textContent + "\n仅复制匹配结果列，不含表头。",
+      state: {
+        extracted: extracted, draft: get("draft").value,
+        choices: results.map(function (row) { return row.confirmed ? row.value : null; })
+      }
+    };
+  });
 })(window);

@@ -86,10 +86,18 @@
       return columns.map(function (col) { return row[col] || ""; });
     });
   }
-  function readSelection(host, minimum, single) {
+  function rangeAddress(range) {
+    var value = typeof range.Address === "function" ? range.Address(false, false) : range.Address;
+    return typeof value === "string" ? value.replace(/\$/g, "") : "";
+  }
+  function readSelection(host, minimum, single, details, capture, application) {
     if (!host) throw new Error("请在 WPS 表格中读取选区，或直接粘贴数据。");
-    var app = host.EtApplication ? host.EtApplication() : host.Application;
+    var app = application || (host.EtApplication ? host.EtApplication() : host.Application);
     var range = app.Selection;
+    if (application && range && range.Worksheet && range.Worksheet.Parent && app.ActiveWorkbook &&
+        range.Worksheet.Parent.Name !== app.ActiveWorkbook.Name) {
+      throw new Error("选区与目标工作簿不一致，请重新框选。");
+    }
     var width = range && range.Columns && range.Columns.Count;
     if (!width || width < minimum ||
         (range.Areas && range.Areas.Count !== 1)) {
@@ -108,17 +116,73 @@
         return text;
       }).join("\t");
     });
-    if (!single) return lines.join("\n");
+    if (!single && !details) return lines.join("\n");
     var address = "", sheet = "", row = 0;
     try {
       row = Number(range.Row) || 0;
-      address = typeof range.Address === "string" ? range.Address.replace(/\$/g, "") : "";
+      address = rangeAddress(range);
       sheet = range.Worksheet && range.Worksheet.Name;
     } catch (ignore) {}
+    // 仅侧栏保留原选区的引用，不能把宿主对象传给浮窗。
+    if (capture && address) {
+      try {
+        var source = range.Worksheet;
+        if (source && typeof source.Activate === "function" && typeof range.Select === "function") {
+          capture.locate = function () {
+            if (rangeAddress(range) !== address || source.Name !== sheet ||
+                source.Activate() === false || range.Select() === false) {
+              throw new Error("原区域已变化或无法选中。");
+            }
+          };
+        }
+      } catch (ignore) {}
+    }
     return { values: lines, start: row, label: (sheet ? sheet + "!" : "") + (address || lines.length + " 行") };
   }
+  function captureSelection(host, minimum, single) {
+    var capture = { locate: null };
+    capture.data = readSelection(host, minimum, single, true, capture);
+    return capture;
+  }
+  // 窗口序号会随激活变化。菜单仅取标题，读取时校验原窗口引用与唯一标题。
+  function windowSources(host) {
+    var app = host.EtApplication ? host.EtApplication() : host.Application;
+    var windows = app.Windows, sources = [];
+    if (!windows || typeof windows.Item !== "function") return sources;
+    for (var i = 1; i <= windows.Count; i++) {
+      try {
+        var win = windows.Item(i);
+        if (win.Visible && win.Caption) sources.push({ title: String(win.Caption), window: win });
+      } catch (ignore) {}
+    }
+    return sources;
+  }
+  function activateSource(host, source) {
+    var app = host.EtApplication ? host.EtApplication() : host.Application;
+    var win = source.window;
+    var matches = windowSources(host).filter(function (item) { return item.title === source.title; });
+    if (matches.length !== 1 || !win.Visible || win.Caption !== source.title ||
+        win.Activate() === false || (app.ActiveWindow || app.Windows.Item(1)).Caption !== source.title) {
+      throw new Error("无法确认固定窗口，请重新选择来源或粘贴。");
+    }
+    return app;
+  }
+  function captureWindow(host, source, minimum, single) {
+    var app = activateSource(host, source);
+    var capture = { locate: null };
+    capture.data = readSelection(host, minimum, single, true, capture, app);
+    capture.data.label = source.title + " · " + capture.data.label;
+    var locate = capture.locate;
+    if (locate) capture.locate = function () {
+      activateSource(host, source);
+      locate();
+    };
+    return capture;
+  }
   function selection(host, minimum) { return readSelection(host, minimum, false); }
+  function listColumn(host, minimum) { return readSelection(host, minimum, false, true); }
   function nameColumn(host) { return readSelection(host, 1, true); }
-  root.TableInput = { parse: parse, project: project, selection: selection, nameColumn: nameColumn,
+  root.TableInput = { windowSources: windowSources, activateSource: activateSource, captureWindow: captureWindow,
+    parse: parse, project: project, rangeAddress: rangeAddress, captureSelection: captureSelection, selection: selection, listColumn: listColumn, nameColumn: nameColumn,
     isNotice: isNotice, extractNames: extractNames };
 })(typeof window !== "undefined" ? window : this);

@@ -7,7 +7,7 @@
     staGuide: "images/guide.png",
     staBoundary: "images/shield.png"
   };
-  var panelPane = null;
+  var panes = {}, activePane;
 
   function pageUrl(page, hash) {
     var base = root.location.href.split(/[?#]/)[0].replace(/[^/]*$/, "ui/" + page + ".html");
@@ -28,7 +28,7 @@
   }
 
   function openTool(page, title, width, height, hash) {
-    var url = pageUrl(page, hash);
+    var url = page === "panel" ? pageUrl(page, hash) : pageUrl("dock") + "?floating#" + page;
     var size = fitSize(width, height || 700);
     try {
       if (root.wps.ShowDialog(url, title, size.width, size.height, false, true) === false) {
@@ -45,31 +45,43 @@
     return null;
   }
 
-  function openPanel() {
-    var url = pageUrl("panel");
-    var host = taskPaneHost();
+  function openPane(page, title, width, height) {
+    var host = taskPaneHost(), pane = panes[page], panel = page === "panel";
+    var url = panel ? pageUrl("panel") : pageUrl("dock", page);
     if (host) {
-      if (panelPane) {
+      if (pane) {
         try {
-          panelPane.Visible = !panelPane.Visible;
-          return;
-        } catch (ignore) { panelPane = null; }
+          if (panel && pane.Visible) {
+            pane.Visible = false;
+            return;
+          }
+          pane.Visible = true;
+        } catch (ignore) { pane = null; }
       }
-      try {
-        panelPane = host.CreateTaskPane(url, "表格助手");
-        if (panelPane) {
-          try {
-            var wps = root.wps;
-            var dock = (wps.Enum && wps.Enum.msoCTPDockPositionRight) ||
-              (wps.Application && wps.Application.Enum && wps.Application.Enum.JSKsoEnum_msoCTPDockPositionRight) || 2;
-            panelPane.DockPosition = dock;
-          } catch (ignore) {}
-          panelPane.Visible = true;
-          return;
+      if (!pane) {
+        try {
+          pane = host.CreateTaskPane(url, title);
+          if (pane) {
+            try {
+              var wps = root.wps;
+              pane.DockPosition = (wps.Enum && wps.Enum.msoCTPDockPositionRight) ||
+                (wps.Application && wps.Application.Enum && wps.Application.Enum.JSKsoEnum_msoCTPDockPositionRight) || 2;
+              pane.Width = panel ? 360 : 460;
+            } catch (ignore) {}
+            pane.Visible = true;
+            panes[page] = pane;
+          }
+        } catch (ignore) { pane = null; }
+      }
+      if (pane) {
+        if (activePane && activePane !== pane) {
+          try { activePane.Visible = false; } catch (ignore) {}
         }
-      } catch (ignore) { panelPane = null; }
+        activePane = pane;
+        return;
+      }
     }
-    openTool("panel", "表格助手", 420, 660);
+    openTool(page, title, width, height);
   }
 
   function getImage(control) {
@@ -80,9 +92,9 @@
   root.ribbon = {
     OnAddinLoad: function () { return true; },
     GetImage: getImage,
-    OnMatch: function () { openTool("match", "智能匹配", 980, 700); },
-    OnNames: function () { openTool("names", "名称匹配", 1080, 700); },
-    OnPanel: openPanel,
+    OnMatch: function () { openPane("match", "智能匹配", 980, 700); },
+    OnNames: function () { openPane("names", "名称匹配", 1080, 700); },
+    OnPanel: function () { openPane("panel", "表格助手", 420, 660); },
     OnGuide: function () { openTool("panel", "表格助手 · 使用指南", 440, 620, "guide"); },
     OnBoundary: function () { openTool("panel", "表格助手 · 只读边界", 440, 620, "boundary"); }
   };

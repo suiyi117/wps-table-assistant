@@ -4,7 +4,7 @@
 #   dist/release/wpstableassistant-<版本>-mac.zip
 #   dist/release/wpstableassistant-<版本>-windows.zip
 # 用法：
-#   tools/build_offline.sh 0.2.0
+#   tools/build_offline.sh 0.3.5
 set -eu
 ROOT=${0:A:h:h}
 VERSION=${1:?用法：tools/build_offline.sh 版本号}
@@ -14,7 +14,7 @@ xmllint --noout "$ROOT/addin/ribbon.xml"
 REQUIRED=(
   index.html ribbon.xml
   js/input.js js/match.js js/names.js js/pinyin.js js/ribbon.js js/samples.js
-  ui/match.css ui/match.html ui/match.js
+  ui/bridge.js ui/dock.html ui/dock.js ui/dock.css ui/base.css ui/match.css ui/match.html ui/match.js
   ui/names.css ui/names.html ui/names.js
   ui/panel.css ui/panel.html ui/panel.js
   images/names.png images/match.png images/panel.png images/guide.png images/shield.png
