@@ -5,7 +5,8 @@
     staMatch: "images/match.png",
     staPanel: "images/panel.png",
     staGuide: "images/guide.png",
-    staBoundary: "images/shield.png"
+    staInspect: "images/inspect.png",
+    staVersion: "images/info.png"
   };
   var panes = {}, activePane;
 
@@ -49,10 +50,23 @@
     var host = taskPaneHost(), pane = panes[page], panel = page === "panel";
     var url = panel ? pageUrl("panel") : pageUrl("dock", page);
     if (host) {
+      var previous = activePane;
+      if (previous && previous !== pane) {
+        // 先释放旧窗格的停靠空间，避免两个网页同时参与宿主布局。
+        try {
+          if (previous.Visible) previous.Visible = false;
+          else previous = null;
+        } catch (ignore) { previous = null; }
+      }
       if (pane) {
         try {
-          if (panel && pane.Visible) {
-            pane.Visible = false;
+          if (pane.Visible) {
+            if (panel) {
+              pane.Visible = false;
+              activePane = null;
+            } else {
+              activePane = pane;
+            }
             return;
           }
           pane.Visible = true;
@@ -66,19 +80,26 @@
               var wps = root.wps;
               pane.DockPosition = (wps.Enum && wps.Enum.msoCTPDockPositionRight) ||
                 (wps.Application && wps.Application.Enum && wps.Application.Enum.JSKsoEnum_msoCTPDockPositionRight) || 2;
-              pane.Width = panel ? 360 : 460;
             } catch (ignore) {}
             pane.Visible = true;
+            // Mac 由宿主同步外框与网页宽度。Windows 仅在首次显示后设置初始宽度。
+            if (root.navigator && /^Win/.test(root.navigator.platform)) {
+              try { pane.Width = panel ? 360 : 460; } catch (ignore) {}
+            }
             panes[page] = pane;
           }
         } catch (ignore) { pane = null; }
       }
       if (pane) {
-        if (activePane && activePane !== pane) {
-          try { activePane.Visible = false; } catch (ignore) {}
-        }
         activePane = pane;
         return;
+      }
+      activePane = null;
+      if (previous && previous !== panes[page]) {
+        try {
+          previous.Visible = true;
+          activePane = previous;
+        } catch (ignore) {}
       }
     }
     openTool(page, title, width, height);
@@ -92,10 +113,11 @@
   root.ribbon = {
     OnAddinLoad: function () { return true; },
     GetImage: getImage,
-    OnMatch: function () { openPane("match", "智能匹配", 980, 700); },
-    OnNames: function () { openPane("names", "名称匹配", 1080, 700); },
-    OnPanel: function () { openPane("panel", "表格助手", 420, 660); },
+    OnMatch: function () { openPane("match", "跨表匹配", 980, 700); },
+    OnNames: function () { openPane("names", "名称标准化", 1080, 700); },
+    OnPanel: function () { openPane("panel", "工作台", 420, 660); },
+    OnInspect: function () { openTool("panel", "检查选区", 440, 420, "inspect"); },
     OnGuide: function () { openTool("panel", "表格助手 · 使用指南", 440, 620, "guide"); },
-    OnBoundary: function () { openTool("panel", "表格助手 · 只读边界", 440, 620, "boundary"); }
+    OnBoundary: function () { openTool("panel", "关于表格助手", 440, 620, "boundary"); }
   };
 })(window);

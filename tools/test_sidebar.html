@@ -1,0 +1,61 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>侧栏尺寸回归</title>
+<script>
+(function () {
+  "use strict";
+  var pages = ["dock.html#match", "dock.html#names", "panel.html", "dock.html?floating#match", "dock.html?floating#names"];
+  var sizes = [297, 566, 960, 460, 280, 320, 360, 566], count = 0;
+  function check(ok, message) {
+    if (!ok) throw new Error(message);
+    count++;
+  }
+  function run() {
+    if (!pages.length) {
+      document.title = "SIDEBAR_TEST 通过 " + count + " 项";
+      return;
+    }
+    var page = pages.shift(), frame = document.createElement("iframe");
+    frame.height = 460;
+    frame.width = sizes[0];
+    frame.onload = function () {
+      var win = frame.contentWindow, doc = win.document, main = doc.querySelector("main");
+      function get(id) { return doc.getElementById(id); }
+      try {
+        if (get("examples")) {
+          var names = page.indexOf("#names") >= 0;
+          check(get("title").textContent === (names ? "名称标准化" : "跨表匹配"), "工具标题错误");
+          check(get("launch").textContent === (names ? "查找全称" : "选列并核对"), "操作名称错误");
+          get("examples").value = "list";
+          get("examples").onchange();
+        }
+        sizes.forEach(function (width) {
+          var label = page + " " + width;
+          frame.width = width;
+          frame.offsetWidth;
+          win.dispatchEvent(new win.Event("resize"));
+          var available = doc.documentElement.clientWidth;
+          check(main.clientWidth === available && available > 0, label + " 未撑满 " + main.clientWidth + "/" + available);
+          check(doc.documentElement.scrollWidth <= available, label + " 页面横向溢出");
+          if (!get("columns")) return;
+          check(get("content").scrollWidth <= get("content").clientWidth, label + " 内容溢出");
+          check(get("first").getBoundingClientRect().top === get("second").getBoundingClientRect().top, label + " 首行错位");
+          ["First", "Second"].forEach(function (side) {
+            var bar = get("pick" + side).parentNode;
+            check(bar.scrollWidth <= bar.clientWidth, label + " 读取操作溢出 " + side);
+          });
+          if (width === 460) {
+            for (var i = 0; i < 5; i++) get("split").onkeydown({key: "ArrowLeft", preventDefault: function () {}});
+          }
+        });
+        frame.remove();
+        run();
+      } catch (err) { document.title = "SIDEBAR_TEST 失败 " + page + " " + err.message; }
+    };
+    frame.src = page;
+    document.body.appendChild(frame);
+  }
+  window.onload = run;
+})();
+</script>
+<body></body>

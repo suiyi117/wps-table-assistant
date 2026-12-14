@@ -50,7 +50,7 @@
         get("source2").onchange();
         fill("aliases", "青川市教育局\t教局");
         click("preview");
-        check(get("filter").value === "review", "智能匹配优先待核实");
+        check(get("filter").value === "review", "跨表匹配优先待核实");
       }
       check(get("filter").value === "review", "恢复筛选");
       check(get("body").rows.length === 1, "当前可见行");

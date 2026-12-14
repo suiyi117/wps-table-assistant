@@ -16,6 +16,7 @@
         <path d="m15 22 4 3 7-9" fill="none" stroke="currentColor" stroke-width="3"/>
       </svg>
       <h1>表格助手</h1>
+      <small title="表格助手版本" id="assistantVersion">开发版</small>
     </div>
     <span id="envBadge" class="envBadge">浏览器预览</span>
   </header>
@@ -23,42 +24,42 @@
   <div class="body">
     <section class="card" id="selectionCard" hidden>
       <div class="cardTop">
-        <span class="sectionTag">当前选区快检</span>
-        <button type="button" id="inspectSelection" class="soft">检测当前选区</button>
+        <span class="sectionTag">当前选区</span>
+        <button type="button" id="inspectSelection" class="soft">检查选区</button>
       </div>
       <div id="selectionResult" class="selectionBox">在表格中框选区域后，点击上方按钮查看行数、列数与适用工具（不读取单元格正文）。</div>
     </section>
 
-    <section class="tools" aria-label="核心工具">
-      <button type="button" class="tool" id="openNames" aria-label="打开名称匹配">
+    <section class="tools" id="tools" aria-label="核心工具">
+      <button type="button" class="tool" id="openNames" aria-label="打开名称标准化">
         <svg width="30" height="28" viewBox="0 0 30 28" aria-hidden="true">
           <path d="M2 4h10v4H2zM2 12h7v4H2zM16 4h12v4H16zM13 12h15v4H13zM2 20h10v4H2zM16 20h12v4H16z" stroke="currentColor" fill="none" stroke-width="1.5"/>
         </svg>
-        <span><strong>名称匹配</strong>从名单或通知中提取简称，逐行确认对应的全称。</span>
+        <span><strong>名称标准化</strong>对照标准全称表，把简称、错字或通知里的单位统一为全称。例如“市府办”→“云城市人民政府办公室”。</span>
       </button>
 
-      <button type="button" class="tool" id="openMatch" aria-label="打开智能匹配">
+      <button type="button" class="tool" id="openMatch" aria-label="打开跨表匹配">
         <svg width="30" height="28" viewBox="0 0 30 28" aria-hidden="true">
           <path d="M2 4h10v20H2zM18 4h10v20H18zM2 10h10m6 0h10M2 17h26" stroke="currentColor" fill="none" stroke-width="1.5"/>
         </svg>
-        <span><strong>智能匹配</strong>按姓名和单位查找职务等信息，核对重名和缺项。</span>
+        <span><strong>跨表匹配</strong>按姓名和单位从另一份名单提取职务等列，标出未找到、缺项和多条命中的记录。</span>
       </button>
     </section>
 
     <section class="card infoCard" id="infoCard">
       <div class="tabs" role="tablist" aria-label="帮助与说明">
         <button type="button" id="tabGuide" role="tab" aria-selected="true" aria-controls="guideSection">操作指南</button>
-        <button type="button" id="tabBoundary" role="tab" aria-selected="false" aria-controls="boundarySection">只读边界</button>
+        <button type="button" id="tabBoundary" role="tab" aria-selected="false" aria-controls="boundarySection">只读说明</button>
       </div>
 
       <div id="guideSection" role="tabpanel" aria-labelledby="tabGuide">
         <ol class="guideList">
-          <li><strong>框选连续区域</strong>名称匹配每次选 1 列（不含表头）。智能匹配待查至少 2 列、来源至少 3 列，单次上限 10,000 行。</li>
+          <li><strong>框选连续区域</strong>名称标准化每次选 1 列（不含表头）。跨表匹配时，待查名单至少选 2 列、来源名单至少选 3 列，单次上限 10,000 行。</li>
           <li><strong>分别点击「读取选区」</strong>每栏可从下拉框固定来源窗口。切换窗口不会自动读取，选择「跟随当前窗口」可解除固定。</li>
           <li><strong>核对后复制结果</strong>侧栏模式点「送回侧栏」，独立浮窗点「完成核对」，再复制到空白区域。也可直接在浮窗复制。自动复制受限时按 <kbd>Ctrl+C</kbd> / <kbd>⌘C</kbd> 手动复制。</li>
         </ol>
         <div class="shortcuts">
-          <div class="shortcutRow"><span>开始匹配 / 预览</span><kbd>Ctrl / ⌘ + Enter</kbd></div>
+          <div class="shortcutRow"><span>查找全称 / 预览</span><kbd>Ctrl / ⌘ + Enter</kbd></div>
           <div class="shortcutRow"><span>撤销上一步确认</span><kbd>Ctrl / ⌘ + Z</kbd></div>
           <div class="shortcutRow"><span>关闭选择窗口 / 候选详情</span><kbd>Esc</kbd></div>
         </div>
@@ -66,7 +67,7 @@
 
       <div id="boundarySection" role="tabpanel" aria-labelledby="tabBoundary" hidden>
         <ul class="boundaryList">
-          <li><strong>主动触发读取</strong>打开插件时不读取表格，仅在您点击「读取选区」或「检测当前选区」时读取。</li>
+          <li><strong>主动触发读取</strong>只有点击「读取选区」才会读取单元格内容。「检查选区」只检查范围，不读取单元格正文。</li>
           <li><strong>绝不修改工作簿</strong>全流程只读预览，不会向原单元格写入、覆盖或新建工作表。</li>
           <li><strong>零网络上传</strong>所有简称推荐、拼音容错与名单核对均在本地内存完成。</li>
           <li><strong>仅保留在内存中</strong>隐藏侧栏仍可能保留本批数据。使用后点「清空」，独立浮窗关闭后丢弃数据。</li>

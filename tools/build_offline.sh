@@ -4,11 +4,15 @@
 #   dist/release/wpstableassistant-<版本>-mac.zip
 #   dist/release/wpstableassistant-<版本>-windows.zip
 # 用法：
-#   tools/build_offline.sh 0.3.5
+#   tools/build_offline.sh 0.3.8
 set -eu
 ROOT=${0:A:h:h}
 VERSION=${1:?用法：tools/build_offline.sh 版本号}
 DIST="$ROOT/dist"
+if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  print -u2 "版本号格式应为 主版本.次版本.修订号，例如 0.3.8"
+  exit 1
+fi
 
 xmllint --noout "$ROOT/addin/ribbon.xml"
 REQUIRED=(
@@ -17,7 +21,7 @@ REQUIRED=(
   ui/bridge.js ui/dock.html ui/dock.js ui/dock.css ui/base.css ui/match.css ui/match.html ui/match.js
   ui/names.css ui/names.html ui/names.js
   ui/panel.css ui/panel.html ui/panel.js
-  images/names.png images/match.png images/panel.png images/guide.png images/shield.png
+  images/names.png images/match.png images/panel.png images/guide.png images/inspect.png images/info.png
 )
 for rel in $REQUIRED; do
   [[ -f "$ROOT/addin/$rel" ]] || { print -u2 "缺少前端文件：addin/$rel"; exit 1; }
@@ -27,6 +31,22 @@ OUT="$DIST/offline"
 PKG="$OUT/wpstableassistant_$VERSION"
 mkdir -p "$OUT" "$DIST/release"
 rsync -a --delete --exclude ".*" "$ROOT/addin/" "$PKG/"
+
+# 仅替换离线副本，源码预览和临时登记保持“开发版”。
+python3 -I - "$PKG" "$VERSION" <<'PY'
+from pathlib import Path
+import sys
+
+package = Path(sys.argv[1])
+for name, marker in (("ribbon.xml", 'id="staVersion" label="关于 开发版"'),
+                     ("ui/panel.html", 'id="assistantVersion">开发版<')):
+    path = package / name
+    source = path.read_text(encoding="utf-8")
+    if source.count(marker) != 1:
+        sys.exit(f"{name} 缺少唯一的版本标记，请检查版本显示位置")
+    path.write_text(source.replace(marker, marker.replace("开发版", "v" + sys.argv[2])), encoding="utf-8")
+PY
+xmllint --noout "$PKG/ribbon.xml"
 
 cat > "$OUT/jsplugins.xml" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>

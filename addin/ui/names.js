@@ -58,7 +58,7 @@
     get("setup").hidden = false;
     get("work").hidden = get("result").hidden = get("extraction").hidden = true;
     get("pasteNames").hidden = true;
-    get("start").textContent = session ? "继续核对" : "开始匹配";
+    get("start").textContent = session ? "继续核对" : "查找全称";
     updateStepper("setup");
     get("inputs").focus();
   }
@@ -76,7 +76,7 @@
     get("setup").hidden = false;
     get("work").hidden = get("result").hidden = get("extraction").hidden = true;
     get("pasteNames").hidden = true;
-    get("start").textContent = "开始匹配";
+    get("start").textContent = "查找全称";
     get("rows").textContent = get("body").textContent = get("original").textContent = "";
     get("draft").value = get("scope").textContent = get("summary").textContent = "";
     if (get("draftCount")) get("draftCount").textContent = "";
@@ -92,7 +92,7 @@
     if (card) card.className = data ? "card has-data" : "card";
     get("hint").textContent = paragraph() ? "下一步先核对提取的名称，再匹配全称。" :
       host ? "可直接粘贴，或在工作表框选一列后点击对应的「读取选区」。" : "两栏均可直接粘贴，按 Ctrl+Enter 或 ⌘+Enter 可快速开始。";
-    get("start").textContent = paragraph() ? "提取名称" : "开始匹配";
+    get("start").textContent = paragraph() ? "提取名称" : "查找全称";
     var isSample = (columns.standards && columns.standards.example) || (columns.inputs && columns.inputs.example);
     modeEl.textContent = isSample ? "含示例数据" : host ? "WPS 表格 · 只读" : "浏览器试用";
     modeEl.className = isSample ? "mode-sample" : host ? "mode-wps" : "mode-browser";

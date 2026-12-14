@@ -15,6 +15,22 @@ def main():
         base = Path(folder)
         for part in ("ui", "js"):
             shutil.copytree(ROOT / "addin" / part, base / part)
+        shutil.copyfile(ROOT / "tools/test_sidebar.html", base / "ui/sidebar.html")
+        for name in ("dock", "panel"):
+            page = base / ("ui/" + name + ".html")
+            page.write_text(page.read_text().replace("<body>", "<body><script>window.wps = {};</script>"))
+        # 使用真实 iframe 视口触发媒体查询，再注入跨窗口测试脚本。
+        report = subprocess.run([
+            CHROME, "--headless", "--no-first-run", "--disable-background-networking",
+            "--allow-file-access-from-files", "--enable-logging=stderr", "--virtual-time-budget=4000", "--dump-dom",
+            "--user-data-dir=" + str(base / "profile-sidebar"), (base / "ui/sidebar.html").as_uri()
+        ], capture_output=True, text=True, timeout=30)
+        result = next((line.split("SIDEBAR_TEST ", 1)[1].split("<")[0]
+                       for line in report.stdout.splitlines() if "<title>SIDEBAR_TEST " in line), "")
+        if not result.startswith("通过"):
+            raise SystemExit("侧栏尺寸检查失败 " + (result or "浏览器未返回结果"))
+        print("sidebar", result, flush=True)
+        shutil.copyfile(ROOT / "addin/ui/dock.html", base / "ui/dock.html")
         shutil.copyfile(ROOT / "tools/test_dock.js", base / "ui/test.js")
         for name in ("dock", "names", "match"):
             page = base / ("ui/" + name + ".html")

@@ -2,7 +2,7 @@
   "use strict";
   function get(id) { return document.getElementById(id); }
   var names = root.location.hash === "#names";
-  var page = names ? "names" : "match", title = names ? "名称匹配" : "智能匹配";
+  var page = names ? "names" : "match", title = names ? "名称标准化" : "跨表匹配";
   var host = root.wps, fields = {}, delivered, cancel, revision = 0;
   var review, entries, actions = 0, mode = "all", expanded = -1;
   var manual = get("manual"), status = get("status");
@@ -19,12 +19,12 @@
     var next = host && get("guide").checked && missing;
     get("pickFirst").classList.toggle("suggested", next === "first");
     get("pickSecond").classList.toggle("suggested", next === "second");
-    var tip = names ? "每次一列，不含表头。右栏可粘贴通知。" : "待查至少两列，来源至少三列。";
+    var tip = names ? "每次一列，不含表头。右栏可粘贴通知。" : "按姓名和单位匹配职务等提取列。待查至少两列，来源至少三列。";
     if (next && get(next + "Label").textContent) {
       tip = "在" + (pins[next] ? "固定窗口" : "当前窗口") + "选中" + get(next + "Label").textContent +
         (names ? "（单列，不含表头）" : next === "first" ? "（至少两列）" : "（至少三列）") + "，再点「读取选区」。";
     } else if (!missing) {
-      tip = names ? "按名称匹配，两栏无需逐行对齐。" : "在浮窗中设置表头、字段和别名。";
+      tip = names ? "按名称匹配，两栏无需逐行对齐。" : "下一步选出姓名、单位和提取列（如职务）。";
     }
     get("tip").textContent = tip;
   }
@@ -65,7 +65,7 @@
       get("rows").textContent = "";
     }
     delivered = result;
-    get("launch").textContent = names ? "开始匹配" : "配置并核对";
+    get("launch").textContent = names ? "查找全称" : "选列并核对";
     var returning = !result && get("prepare").hidden;
     get("examples").hidden = get("prepare").hidden = !!result;
     get("delivery").hidden = !result;
@@ -264,7 +264,7 @@
     update(id);
   }
   bind("first", names ? "标准名称库" : "待查名单", names ? "每行一个全称" : "粘贴姓名、单位", 2);
-  bind("second", names ? "待匹配名称" : "来源名单", names ? "输入简称或粘贴通知" : "姓名、单位、返回值", 3);
+  bind("second", names ? "待匹配名称" : "来源名单", names ? "输入简称或粘贴通知" : "姓名、单位、职务等", 3);
 
   get("swap").onclick = function () {
     var first = fields.first.text, origin = origins.first;
@@ -306,6 +306,9 @@
     if (get("columns").clientWidth) resize(Number(split.getAttribute("aria-valuenow")));
   }
   root.addEventListener("resize", fitColumns);
+  if (root.ResizeObserver) {
+    new root.ResizeObserver(fitColumns).observe(get("columns"));
+  }
 
   function values(field) {
     return field.selection ? field.selection.values :

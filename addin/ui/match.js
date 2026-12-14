@@ -180,7 +180,7 @@
     };
   }
   var leftList = bindList("target", "待查名单", ["姓名", "单位"]);
-  var rightList = bindList("source", "来源名单", ["姓名", "单位", "返回值"]);
+  var rightList = bindList("source", "来源名单", ["姓名", "单位", "提取列"]);
   function pick(field, width, list) {
     reset();
     try { field.value = root.TableInput.selection(root.wps, width); list.refresh(); }

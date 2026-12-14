@@ -14,7 +14,7 @@ FILES = ("index.html", "ribbon.xml", "js/input.js", "js/match.js", "js/ribbon.js
          "ui/match.css", "ui/match.html", "ui/match.js", "js/names.js", "js/pinyin.js", "js/samples.js",
          "ui/names.html", "ui/names.js", "ui/bridge.js", "ui/dock.html", "ui/dock.js", "ui/dock.css", "ui/base.css", "ui/names.css",
          "ui/panel.html", "ui/panel.css", "ui/panel.js",
-         "images/names.png", "images/match.png", "images/panel.png", "images/guide.png", "images/shield.png")
+         "images/names.png", "images/match.png", "images/panel.png", "images/guide.png", "images/inspect.png", "images/info.png")
 
 
 def register(original):

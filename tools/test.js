@@ -59,7 +59,7 @@ expectError(function () { TableInput.project("甲\t乙\n一\t二\n三", [0,1], t
 var fields = {};
 function Option(text, value) { this.text = text; this.value = value; }
 var document = {getElementById:function (id) {return fields[id] || (fields[id] = {value:"",options:[],add:function (option) {this.options.push(option);}});}};
-document.getElementById("headings").cells = ["待查序号","姓名","单位","状态","来源序号","返回值"].map(function (s) {return {textContent:s};});
+document.getElementById("headings").cells = ["待查序号","姓名","单位","状态","来源序号","提取列"].map(function (s) {return {textContent:s};});
 document.getElementById("manual").focus = function () {};
 fields.manual.select = function () {};
 var cells, candidateButton, candidateCells;
@@ -89,7 +89,7 @@ check(fields.candidates.hidden, false);
 check(fields.pages.hidden, true);
 check(candidateCells.map(function (c) {return c.textContent;}), ["5","王芳","市人社局","副科长"]);
 fields.copy.onclick();
-check(fields.manual.value, "待查序号\t姓名\t单位\t状态\t来源序号\t返回值\n3\t王芳\t市人社局\t多条待核实\t4、5\t\n4\t赵云\t市教育局\t未找到\t\t");
+check(fields.manual.value, "待查序号\t姓名\t单位\t状态\t来源序号\t提取列\n3\t王芳\t市人社局\t多条待核实\t4、5\t\n4\t赵云\t市教育局\t未找到\t\t");
 show("缺少姓名或单位");
 check(fields.candidates.hidden, true);
 check(fields.manual.value, "");
@@ -159,14 +159,14 @@ function selectRows(data) {
 selectRows([["姓名","单位"],["张三","甲局"],["李四","乙局"]]);
 fields.targetHeader.checked = true;
 fields.pickTarget.onclick();
-selectRows([["返回值","单位","姓名"],[0,"乙局","李四"],["主任","甲局","张三"]]);
+selectRows([["提取列","单位","姓名"],[0,"乙局","李四"],["主任","甲局","张三"]]);
 fields.sourceHeader.checked = true;
 fields.pickSource.onclick();
 fields.preview.onclick();
 fields.copy.onclick();
 check(fields.manual.value.split("\n").slice(1), ["1\t张三\t甲局\t唯一匹配\t2\t主任","2\t李四\t乙局\t唯一匹配\t1\t0"]);
 check(fields.target.value.split("\n")[1], "张三\t甲局");
-var many = [["返回值","单位","姓名"],["无关","甲局","张四"]];
+var many = [["提取列","单位","姓名"],["无关","甲局","张四"]];
 for (var i = 0; i < 21; i++) many.push([i,"甲","张三"]);
 fields.aliases.value = "甲局\t甲";
 selectRows(many);
@@ -219,6 +219,41 @@ eval(read("tools/test_names.js"));
   data.undo();
   check(data.results()[1].confirmed, false);
   expectError(function () { data.custom(entry, "甲\n乙"); }, "一行");
+  var ribbonXml = read("addin/ribbon.xml");
+  check(/<group id="staTools" label="核心工具">/.test(ribbonXml), true);
+  check(/<group id="staHelp" label="帮助">/.test(ribbonXml), true);
+  check(/<button id="staNames" label="名称标准化"/.test(ribbonXml), true);
+  check(/<button id="staMatch" label="跨表匹配"/.test(ribbonXml), true);
+  check(/<button id="staPanel" label="工作台"/.test(ribbonXml), true);
+  check(/<button id="staInspect" label="检查选区"/.test(ribbonXml), true);
+  check(/<button id="staVersion" label="关于 开发版"/.test(ribbonXml), true);
+  check(/id="assistantVersion">开发版<\/small>/.test(read("addin/ui/panel.html")), true);
+  check(ribbonXml.match(/<button id="sta\w+"/g).length, 6);
+  var controls = {}, reads = 0;
+  var panelApp = { get Selection() {
+    reads++;
+    return { Rows: { Count: 5 }, Columns: { Count: 1 }, Areas: { Count: 1 },
+      get Value2() { throw new Error("快检不能读取单元格正文"); } };
+  } };
+  var panelWindow = { location: { hash: "" }, wps: { Application: panelApp } };
+  new Function("window", "document", read("addin/ui/panel.js"))(panelWindow, {
+    getElementById: function (id) {
+      return controls[id] || (controls[id] = { setAttribute: function () {} });
+    }
+  });
+  panelWindow.location.hash = "#boundary";
+  panelWindow.onhashchange();
+  check(controls.boundarySection.hidden, false);
+  check(controls.tools.hidden, true);
+  panelWindow.location.hash = "#guide";
+  panelWindow.onhashchange();
+  check(controls.guideSection.hidden, false);
+  check(reads, 0);
+  panelWindow.location.hash = "#inspect";
+  panelWindow.onhashchange();
+  check(reads, 1);
+  check(controls.selectionResult.textContent.indexOf("5 行 × 1 列 · 适合「名称标准化」") >= 0, true);
+  check(controls.infoCard.hidden, true);
   var dialogs = [];
   var window = { location: { href: "file:///test/index.html?x" },
     wps: { ShowDialog: function (url) { dialogs.push(url); } } };
@@ -230,19 +265,24 @@ eval(read("tools/test_names.js"));
   check(window.ribbon.GetImage({ Id: "staMatch" }), "images/match.png");
   check(window.ribbon.GetImage({ Id: "staPanel" }), "images/panel.png");
   check(window.ribbon.GetImage({ Id: "staGuide" }), "images/guide.png");
-  check(window.ribbon.GetImage({ Id: "staBoundary" }), "images/shield.png");
+  check(window.ribbon.GetImage({ Id: "staVersion" }), "images/info.png");
+  check(window.ribbon.GetImage({ Id: "staInspect" }), "images/inspect.png");
+  check(ribbonXml.match(/size="large"/g).length, 2);
   check(window.ribbon.GetImage({ id: "unknown" }), "");
   window.ribbon.OnPanel();
   window.ribbon.OnGuide();
   window.ribbon.OnBoundary();
+  window.ribbon.OnInspect();
   check(dialogs.slice(2), [
     "file:///test/ui/panel.html",
     "file:///test/ui/panel.html#guide",
-    "file:///test/ui/panel.html#boundary"
+    "file:///test/ui/panel.html#boundary",
+    "file:///test/ui/panel.html#inspect"
   ]);
-  var createdPanes = [];
-  var paneHost = { location: { href: "file:///test/index.html" },
+  var createdPanes = [], overlapping = false;
+  var paneHost = { navigator: { platform: "MacIntel" }, location: { href: "file:///test/index.html" },
     wps: { CreateTaskPane: function (url, title) {
+      if (createdPanes.some(function (other) { return other.Visible; })) overlapping = true;
       var p = { url: url, title: title, Visible: false, DockPosition: 0 };
       createdPanes.push(p);
       return p;
@@ -265,6 +305,31 @@ eval(read("tools/test_names.js"));
   check(createdPanes.length, 3);
   check(createdPanes[1].Visible, true);
   check(createdPanes[2].Visible, false);
+  check(overlapping, false);
+  check(createdPanes.every(function (p) { return !("Width" in p); }), true);
+  createdPanes[1].Width = 566;
+  paneHost.ribbon.OnMatch();
+  paneHost.ribbon.OnNames();
+  check(createdPanes[1].Width, 566);
+  var events = [], fallback = 0;
+  var winHost = { navigator: { platform: "Win32" }, location: paneHost.location, wps: {
+    CreateTaskPane: function () {
+      if (events.length) throw new Error("无法创建第二个窗格");
+      var visible = false;
+      return {
+        get Visible() { return visible; },
+        set Visible(value) { visible = value; events.push(value); },
+        set Width(value) { events.push(value); }
+      };
+    },
+    ShowDialog: function () { fallback++; }
+  } };
+  new Function("window", read("addin/js/ribbon.js"))(winHost);
+  winHost.ribbon.OnNames();
+  check(events, [true, 460]);
+  winHost.ribbon.OnMatch();
+  check(events, [true, 460, false, true]);
+  check(fallback, 1);
   window.wps.CreateTaskPane = function () { throw new Error("无侧栏"); };
   window.ribbon.OnMatch();
   check(dialogs[dialogs.length - 1], "file:///test/ui/dock.html?floating#match");

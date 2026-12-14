@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>智能匹配 · 表格助手</title>
+<title>跨表匹配 · 表格助手</title>
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="match.css">
 </head>
@@ -15,7 +15,7 @@
       <path d="M1 3h10v6H1zm0 8h10v6H1zm0 8h10v6H1zM13 3h14v6H13zm0 8h9v6h-9z"/>
       <path d="m15 22 4 3 7-9" fill="none" stroke="currentColor" stroke-width="3"/>
     </svg>
-    <h1>智能匹配</h1>
+    <h1>跨表匹配</h1>
     <span class="modeBadge">本地处理 · 只读预览</span>
   </div>
   <div class="headerActions">
@@ -25,7 +25,7 @@
   </div>
 </header>
 <div class="content">
-  <p class="intro">从表格粘贴名单（制表符分列），或读取连续选区。姓名和单位同时匹配且只有一条记录时，才会填入返回值。</p>
+  <p class="intro">按姓名和单位，从来源名单匹配待查人员的职务等提取列。只有唯一命中时才显示提取结果。请粘贴两份名单（制表符分列）或分别读取连续选区。</p>
   <div class="pair">
     <section class="card" id="targetCard">
       <div class="cardHead">
@@ -53,11 +53,11 @@
       <div class="cardSub">
         <label class="header-option"><input type="checkbox" id="sourceHeader"><span>首行为表头</span></label>
       </div>
-      <textarea id="source" placeholder="姓名　　单位　　返回值（如职务）" spellcheck="false"></textarea>
+      <textarea id="source" placeholder="姓名　　单位　　提取列（如职务）" spellcheck="false"></textarea>
       <div class="columns">
         <label>姓名<select id="source0" aria-label="来源名单姓名列"></select></label>
         <label>单位<select id="source1" aria-label="来源名单单位列"></select></label>
-        <label>返回值<select id="source2" aria-label="来源名单返回值列"></select></label>
+        <label>提取列<select id="source2" aria-label="来源名单提取列"></select></label>
       </div>
     </section>
   </div>
@@ -108,13 +108,13 @@
     </div>
     <p class="cardDesc">仅供核对，不影响匹配和复制结果（按 Esc 可收起）。</p>
     <div class="results innerTable"><table>
-      <thead><tr><th>来源序号</th><th>来源姓名</th><th>来源单位</th><th>返回值</th></tr></thead>
+      <thead><tr><th>来源序号</th><th>来源姓名</th><th>来源单位</th><th>提取列</th></tr></thead>
       <tbody id="candidateBody"></tbody>
     </table></div>
     <div id="pages"><button type="button" id="previous">上一页</button><span id="pageInfo" role="status"></span><button type="button" id="next">下一页</button></div>
   </section>
   <div class="results tableCard"><table hidden id="results">
-    <thead><tr id="headings"><th>待查序号</th><th>姓名</th><th>单位</th><th>状态</th><th>来源序号</th><th>返回值</th></tr></thead>
+    <thead><tr id="headings"><th>待查序号</th><th>姓名</th><th>单位</th><th>状态</th><th>来源序号</th><th>提取列</th></tr></thead>
     <tbody id="body"></tbody>
   </table></div>
 </div>

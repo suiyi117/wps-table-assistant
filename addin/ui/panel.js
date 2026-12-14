@@ -70,9 +70,9 @@
         box.textContent = prefix + "（超过 10,000 行上限，请分批选择）";
         return;
       }
-      var hint = cols === 1 ? "适合「名称匹配」单列读取" :
-        cols === 2 ? "适合「智能匹配」待查名单（来源名单需至少 3 列）" :
-        "适合「智能匹配」待查或来源名单";
+      var hint = cols === 1 ? "适合「名称标准化」" :
+        cols === 2 ? "适合「跨表匹配」的待查名单（来源名单需至少 3 列）" :
+        "适合「跨表匹配」的待查名单或来源名单";
       box.className = "selectionBox ok";
       box.textContent = prefix + " · " + hint;
     } catch (e) {
@@ -81,38 +81,36 @@
     }
   }
 
-  function activateTab(name, focusCard) {
+  function activateTab(name) {
     var isBoundary = name === "boundary";
     get("tabGuide").setAttribute("aria-selected", String(!isBoundary));
     get("tabBoundary").setAttribute("aria-selected", String(isBoundary));
     get("guideSection").hidden = isBoundary;
     get("boundarySection").hidden = !isBoundary;
-    var card = get("infoCard");
-    if (focusCard && card) {
-      card.className = "card infoCard highlight";
-      if (card.scrollIntoView) card.scrollIntoView(true);
-    } else if (card) {
-      card.className = "card infoCard";
-    }
   }
 
   function syncHash() {
     var hash = (root.location.hash || "").replace(/^#/, "");
-    if (hash === "boundary" || hash === "guide") activateTab(hash, true);
+    var inspect = hash === "inspect", help = hash === "boundary" || hash === "guide";
+    get("selectionCard").hidden = !host || help;
+    get("infoCard").hidden = inspect;
+    get("tools").hidden = help;
+    if (help) activateTab(hash);
+    if (inspect && host) inspectSelection();
+    if (inspect && !host) showNotice("请在 WPS 表格中选择单元格后使用检查选区。");
   }
 
   var badge = get("envBadge");
   if (host) {
     badge.textContent = "WPS 表格 · 只读";
     badge.className = "envBadge wps";
-    get("selectionCard").hidden = false;
   }
 
   get("inspectSelection").onclick = inspectSelection;
-  get("openNames").onclick = function () { launch("names", "名称匹配", 1080, 700); };
-  get("openMatch").onclick = function () { launch("match", "智能匹配", 980, 700); };
-  get("tabGuide").onclick = function () { activateTab("guide", false); };
-  get("tabBoundary").onclick = function () { activateTab("boundary", false); };
+  get("openNames").onclick = function () { launch("names", "名称标准化", 1080, 700); };
+  get("openMatch").onclick = function () { launch("match", "跨表匹配", 980, 700); };
+  get("tabGuide").onclick = function () { activateTab("guide"); };
+  get("tabBoundary").onclick = function () { activateTab("boundary"); };
   root.onhashchange = syncHash;
   syncHash();
 })(window);
