@@ -43,6 +43,23 @@
     root.location.href = url;
   }
 
+  function launchPage(page, title, width, height) {
+    showNotice("");
+    var url = root.location.href.split(/[?#]/)[0].replace(/[^/]*$/, page + ".html");
+    if (host && typeof host.ShowDialog === "function") {
+      var size = fitSize(width, height);
+      try {
+        if (host.ShowDialog(url, title, size.width, size.height, false, true) === false) {
+          throw new Error("WPS 未打开窗口");
+        }
+      } catch (e) {
+        showNotice("无法打开" + title + "窗口，请检查 WPS 加载项环境。");
+      }
+      return;
+    }
+    root.location.href = url;
+  }
+
   function inspectSelection() {
     var box = get("selectionResult");
     if (!host) return;
@@ -109,6 +126,10 @@
   get("inspectSelection").onclick = inspectSelection;
   get("openNames").onclick = function () { launch("names", "名称标准化", 1080, 700); };
   get("openMatch").onclick = function () { launch("match", "跨表匹配", 980, 700); };
+  if (get("openWorkflow")) get("openWorkflow").onclick = function () { launchPage("workflow", "报名全流程", 1160, 760); };
+  if (get("openMerge")) get("openMerge").onclick = function () { launchPage("merge", "表格汇总", 1120, 740); };
+  if (get("openClean")) get("openClean").onclick = function () { launchPage("clean", "数据清洗", 1100, 740); };
+  if (get("openReconcile")) get("openReconcile").onclick = function () { launchPage("reconcile", "双向名单核对", 1120, 740); };
   get("tabGuide").onclick = function () { activateTab("guide"); };
   get("tabBoundary").onclick = function () { activateTab("boundary"); };
   root.onhashchange = syncHash;

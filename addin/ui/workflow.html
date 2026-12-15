@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>报名全流程 · 表格助手</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="workflow.css">
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <svg class="logo" width="26" height="26" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
+        <path d="M1 3h10v6H1zm0 8h10v6H1zm0 8h10v6H1zM13 3h14v6H13zm0 8h9v6h-9z"/>
+        <path d="m15 22 4 3 7-9" fill="none" stroke="currentColor" stroke-width="3"/>
+      </svg>
+      <h1>报名全流程</h1>
+      <span class="modeBadge">汇总 → 清洗 → 双向核对 · 纯内存流转</span>
+    </div>
+    <nav class="stepNav" role="tablist" aria-label="流程步骤">
+      <button type="button" id="stepMerge" role="tab" aria-selected="true" data-step="merge">1. 表格汇总</button>
+      <span class="arrow" aria-hidden="true">→</span>
+      <button type="button" id="stepClean" role="tab" aria-selected="false" data-step="clean">2. 数据清洗</button>
+      <span class="arrow" aria-hidden="true">→</span>
+      <button type="button" id="stepReconcile" role="tab" aria-selected="false" data-step="reconcile">3. 双向核对</button>
+    </nav>
+    <div class="headerActions">
+      <button type="button" id="loadJointDemo" class="soft">载入联合验收示例</button>
+      <button type="button" id="clearAll" class="link danger">清空全部</button>
+    </div>
+  </header>
+  <div id="staleNotice" class="staleBanner" role="status" hidden></div>
+  <div class="frames">
+    <iframe id="frameMerge" src="merge.html?workflow" title="步骤1：表格汇总"></iframe>
+    <iframe id="frameClean" src="clean.html?workflow" title="步骤2：数据清洗" hidden></iframe>
+    <iframe id="frameReconcile" src="reconcile.html?workflow" title="步骤3：双向核对" hidden></iframe>
+  </div>
+</div>
+<script src="workflow.js"></script>
+</body>
+</html>

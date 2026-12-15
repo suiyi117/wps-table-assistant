@@ -42,8 +42,21 @@
         <svg width="30" height="28" viewBox="0 0 30 28" aria-hidden="true">
           <path d="M2 4h10v20H2zM18 4h10v20H18zM2 10h10m6 0h10M2 17h26" stroke="currentColor" fill="none" stroke-width="1.5"/>
         </svg>
-        <span><strong>跨表匹配</strong>按姓名和单位从另一份名单提取职务等列，标出未找到、缺项和多条命中的记录。</span>
+        <span><strong>跨表匹配</strong>按姓名和单位从另一份名单提取职务等列（支持可选多列），标出未找到、缺项和多条命中的记录。</span>
       </button>
+
+      <button type="button" class="tool" id="openWorkflow" aria-label="打开报名全流程串联">
+        <svg width="30" height="28" viewBox="0 0 30 28" aria-hidden="true">
+          <path d="M2 5h7v18H2zM12 5h7v18h-7zM22 5h6v18h-6z" stroke="currentColor" fill="none" stroke-width="1.5"/>
+        </svg>
+        <span><strong>报名全流程（串联）</strong>按「表格汇总 → 数据清洗 → 双向核对」顺序在纯内存中流转，一键体验联合验收样例。</span>
+      </button>
+
+      <div class="toolMiniGrid" aria-label="名单整理单项工具">
+        <button type="button" class="toolMini" id="openMerge"><strong>表格汇总</strong><span>多表与异构模板合并</span></button>
+        <button type="button" class="toolMini" id="openClean"><strong>数据清洗</strong><span>姓名/单位/日期/电话</span></button>
+        <button type="button" class="toolMini" id="openReconcile"><strong>双向核对</strong><span>漏报/新增/重复/变化</span></button>
+      </div>
     </section>
 
     <section class="card infoCard" id="infoCard">

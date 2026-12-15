@@ -59,6 +59,10 @@
         <label>单位<select id="source1" aria-label="来源名单单位列"></select></label>
         <label>提取列<select id="source2" aria-label="来源名单提取列"></select></label>
       </div>
+      <div id="extraCols" class="extraCols"></div>
+      <div class="extraColBar">
+        <button type="button" id="addExtraCol" class="link">+ 追加提取列（可选）</button>
+      </div>
     </section>
   </div>
   <section class="card aliasCard">
@@ -108,7 +112,7 @@
     </div>
     <p class="cardDesc">仅供核对，不影响匹配和复制结果（按 Esc 可收起）。</p>
     <div class="results innerTable"><table>
-      <thead><tr><th>来源序号</th><th>来源姓名</th><th>来源单位</th><th>提取列</th></tr></thead>
+      <thead><tr id="candidateHead"><th>来源序号</th><th>来源姓名</th><th>来源单位</th><th>提取列</th></tr></thead>
       <tbody id="candidateBody"></tbody>
     </table></div>
     <div id="pages"><button type="button" id="previous">上一页</button><span id="pageInfo" role="status"></span><button type="button" id="next">下一页</button></div>
@@ -117,6 +121,12 @@
     <thead><tr id="headings"><th>待查序号</th><th>姓名</th><th>单位</th><th>状态</th><th>来源序号</th><th>提取列</th></tr></thead>
     <tbody id="body"></tbody>
   </table></div>
+  <div id="resultPages" class="resultPages" hidden>
+    <button type="button" id="resPrev">上一页</button>
+    <span id="resPageInfo" role="status"></span>
+    <button type="button" id="resNext">下一页</button>
+    <small id="resCopyHint"></small>
+  </div>
 </div>
 </main>
 <script src="../js/match.js"></script>

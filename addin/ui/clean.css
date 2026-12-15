@@ -1,0 +1,51 @@
+.content { padding: 0 var(--edge) 28px; }
+.intro { padding: 14px 0; font-size: 13px; color: var(--muted); }
+.panelCard {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 14px;
+}
+.inlineOpt { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); margin-left: 8px; }
+#rawInput { height: 132px; margin-top: 10px; }
+.rulesWrap { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.subTitle { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.rulesList { display: flex; flex-wrap: wrap; gap: 10px; }
+.ruleItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--wash);
+  min-width: 150px;
+}
+.ruleItem label { font-size: 12px; color: var(--muted); }
+.ruleItem select { padding: 4px 6px; color: var(--ink); }
+.pairCompact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.pairCompact textarea { height: 76px; margin-top: 6px; }
+.actionCard { flex-direction: row-reverse; }
+#message { flex: 1; }
+#message.error { color: var(--red); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.toolbarActions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+.results { max-height: 46vh; }
+td.changedCell { background: var(--mint); color: var(--green); font-weight: 500; }
+.st-apply { color: var(--green); }
+.st-ambiguous { color: var(--amber); }
+.st-excluded { color: var(--muted); text-decoration: line-through; }
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 720px) {
+  .pairCompact { grid-template-columns: minmax(0, 1fr); }
+}

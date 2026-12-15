@@ -43,5 +43,28 @@
       return { status: status, hits: hits, value: match ? match[2] : null };
     });
   }
-  root.TableMatch = { preview: preview };
+  function previewMulti(target, source, aliases) {
+    var map = dictionary(aliases);
+    var index = Object.create(null);
+    function key(row) {
+      var person = clean(row[0]), unit = clean(row[1]);
+      if (!person || !unit) return null;
+      return JSON.stringify([person, map[unit] || unit]);
+    }
+    source.forEach(function (row, i) {
+      var id = key(row);
+      if (id) (index[id] || (index[id] = [])).push(i);
+    });
+    return target.map(function (row) {
+      var id = key(row), hits = index[id] || [];
+      var match = hits.length === 1 ? source[hits[0]] : null;
+      var status;
+      if (!id) status = "缺少姓名或单位";
+      else if (!hits.length) status = "未找到";
+      else if (!match) status = "多条待核实";
+      else status = clean(row[1]) === clean(match[1]) ? "唯一匹配" : "别名匹配";
+      return { status: status, hits: hits, values: match ? match.slice(2) : null };
+    });
+  }
+  root.TableMatch = { preview: preview, previewMulti: previewMulti };
 })(typeof window !== "undefined" ? window : this);

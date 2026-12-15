@@ -44,6 +44,31 @@ header { padding: 12px 20px; gap: 6px; }
   transform: rotate(45deg);
 }
 .tool strong { display: block; font-size: 16px; color: var(--ink); margin-bottom: 4px; }
+.toolMiniGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.toolMini {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 10px;
+  gap: 3px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--wash);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.toolMini strong { font-size: 13px; color: var(--ink); }
+@media (max-width: 340px) {
+  .toolMiniGrid { grid-template-columns: minmax(0, 1fr); }
+}
 .tabs { justify-content: flex-start; gap: 22px; margin-top: 14px; border-bottom: 1px solid var(--rule); }
 .tabs button { padding: 10px 0; border: 0; background: none; }
 [role=tabpanel] { font-size: 13px; line-height: 1.7; color: var(--muted); }

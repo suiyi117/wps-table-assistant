@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数据清洗 · 表格助手</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="clean.css">
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <svg class="logo" width="28" height="28" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
+      <path d="M1 3h10v6H1zm0 8h10v6H1zm0 8h10v6H1zM13 3h14v6H13zm0 8h9v6h-9z"/>
+      <path d="m15 22 4 3 7-9" fill="none" stroke="currentColor" stroke-width="3"/>
+    </svg>
+    <h1>数据清洗</h1>
+    <span class="modeBadge">本地处理 · 只读预览</span>
+  </div>
+  <div class="headerActions">
+    <button type="button" id="demo" class="link">载入四类字段示例</button>
+    <span class="divider" aria-hidden="true"></span>
+    <button type="button" id="clear" class="link danger">清空</button>
+  </div>
+</header>
+<div class="content">
+  <p class="intro">按列选择清洗规则（姓名去空格、单位统一、日期统一 YYYY-MM-DD、电话去空格按文本保留），逐项查看原值、建议值与原因。歧义值保留原文并提示，可取消某条规则或排除单行。</p>
+
+  <section class="panelCard">
+    <div class="cardHead">
+      <label for="rawInput">1. 原始数据</label>
+      <span id="inputMeta" class="metaInfo">尚未输入</span>
+      <label class="inlineOpt"><input type="checkbox" id="hasHeader" checked><span>首行为表头</span></label>
+      <button type="button" id="pickSelection" class="soft" hidden>读取当前选区</button>
+    </div>
+    <textarea id="rawInput" placeholder="粘贴制表符分列的表格数据，或在 WPS 中点击「读取当前选区」" spellcheck="false"></textarea>
+    <div id="rulesWrap" class="rulesWrap" hidden>
+      <div class="subTitle">按列勾选清洗规则</div>
+      <div id="rulesList" class="rulesList"></div>
+    </div>
+  </section>
+
+  <section class="panelCard pairCompact">
+    <div>
+      <div class="cardHead">
+        <label for="aliases">单位对照表（选填）</label>
+        <span class="metaInfo">每行：全称 ⇥ 简称1 ⇥ 简称2</span>
+      </div>
+      <textarea id="aliases" placeholder="例如：青川市教育局	青川教局	市教局" spellcheck="false"></textarea>
+    </div>
+    <div>
+      <div class="cardHead">
+        <label for="standards">标准全称库（选填，每行一个）</label>
+        <span class="metaInfo">未命中对照表时给出唯一常规推荐</span>
+      </div>
+      <textarea id="standards" placeholder="例如：云城市人民政府办公室" spellcheck="false"></textarea>
+    </div>
+  </section>
+
+  <footer class="actionCard">
+    <button type="button" id="preview" class="primary">预览清洗建议</button>
+    <span id="message" role="status"></span>
+  </footer>
+
+  <section id="resultSection" hidden>
+    <div class="panelCard">
+      <div class="toolbar">
+        <h2>清洗差异对照</h2>
+        <div id="diffFilters" class="segmented" role="group" aria-label="筛选清洗项">
+          <button type="button" id="dfAll" data-mode="all" aria-pressed="true">全部</button>
+          <button type="button" id="dfApplied" data-mode="applied" aria-pressed="false">将应用</button>
+          <button type="button" id="dfAmbiguous" data-mode="ambiguous" aria-pressed="false">歧义保留</button>
+          <button type="button" id="dfExcluded" data-mode="excluded" aria-pressed="false">已排除</button>
+        </div>
+        <span id="diffSummary" class="metaInfo right" role="status"></span>
+      </div>
+      <div class="results">
+        <table>
+          <thead>
+            <tr>
+              <th>原行号</th>
+              <th>列名</th>
+              <th>原值</th>
+              <th>建议值</th>
+              <th>原因</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="diffBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panelCard">
+      <div class="toolbar">
+        <h2>清洗后整表预览</h2>
+        <span id="tableInfo" class="metaInfo">保留原始数据不变，仅对已确认且未排除项生效</span>
+        <div class="toolbarActions">
+          <button type="button" id="copyClean" class="soft">复制清洗后表格（含表头）</button>
+          <button type="button" id="toReconcile" class="primary">送到双向核对 →</button>
+        </div>
+      </div>
+      <div id="copyStatus" role="status"></div>
+      <textarea id="manual" readonly hidden aria-label="手动复制清洗结果" spellcheck="false"></textarea>
+      <div class="results">
+        <table>
+          <thead><tr id="cleanHead"></tr></thead>
+          <tbody id="cleanBody"></tbody>
+        </table>
+      </div>
+      <div id="cleanPages" class="pager" hidden>
+        <button type="button" id="prevPage">上一页</button>
+        <span id="pageInfo" role="status"></span>
+        <button type="button" id="nextPage">下一页</button>
+        <small id="copyAllHint"></small>
+      </div>
+    </div>
+  </section>
+</div>
+</main>
+<script src="../js/input.js"></script>
+<script src="../js/pinyin.js"></script>
+<script src="../js/names.js"></script>
+<script src="../js/clean.js"></script>
+<script src="bridge.js"></script>
+<script src="clean.js"></script>
+</body>
+</html>

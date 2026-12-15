@@ -114,10 +114,102 @@
     });
     port.postMessage({ type: "ready" });
   }
+  function asText(value) {
+    var text = value == null ? "" : String(value);
+    return /^[\s\u200b]*[=+@"-]/.test(text) ? "'" + text : text;
+  }
   function nameText(results) {
     return results.map(function (row) {
-      return /^[\s\u200b]*[=+@"-]/.test(row.value) ? "'" + row.value : row.value;
+      return asText(row.value);
     }).join("\n");
   }
-  root.TableBridge = { nameText: nameText, launch: launch, receive: receive };
+  function isWorkflowChild() {
+    return root.parent && root.parent !== root && root.location.search.indexOf("workflow") >= 0;
+  }
+  function sendHandoff(targetPage, payload, host, onStatus) {
+    if (isWorkflowChild()) {
+      root.parent.postMessage({ type: "workflow-handoff", target: targetPage, payload: payload }, "*");
+      if (onStatus) onStatus("已送至下一步。", true);
+      return;
+    }
+    var key = Array.prototype.join.call(root.crypto.getRandomValues(new Uint32Array(4)), "-");
+    var bus, done = false, timer;
+    function finish(msg, ok) {
+      if (done) return;
+      done = true;
+      root.clearTimeout(timer);
+      if (bus) { try { bus.close(); } catch (ignore) {} }
+      if (onStatus) onStatus(msg, ok);
+    }
+    try {
+      bus = new root.BroadcastChannel("table-handoff-" + key);
+    } catch (e) {
+      finish("当前环境不支持跨窗口直传，请先点击复制再粘贴到下一工具。", false);
+      return;
+    }
+    timer = root.setTimeout(function () {
+      finish("未连接到目标页面，请先点击复制再粘贴到下一工具。", false);
+    }, 8000);
+    bus.onmessage = function (event) {
+      var data = event.data || {};
+      if (data.type === "ready") {
+        bus.postMessage({ type: "payload", value: payload });
+      } else if (data.type === "received") {
+        finish("已通过本地内存传递到下一工具。", true);
+      }
+    };
+    var url = root.location.href.split(/[?#]/)[0].replace(/[^/]*$/, targetPage + "#handoff-" + key);
+    try {
+      if (host && typeof host.ShowDialog === "function") {
+        var w = Math.min(1120, Math.max(880, (root.screen && root.screen.availWidth ? root.screen.availWidth - 48 : 1080)));
+        var h = Math.min(760, Math.max(600, (root.screen && root.screen.availHeight ? root.screen.availHeight - 64 : 720)));
+        if (host.ShowDialog(url, "表格助手", w, h, false, true) === false) throw new Error();
+      } else if (!root.open(url, "_blank")) {
+        throw new Error();
+      }
+    } catch (e) {
+      finish("未能自动打开目标窗口，请先复制结果后手动打开下一工具粘贴。", false);
+    }
+  }
+  function receiveHandoff(stepName, onPayload) {
+    if (isWorkflowChild()) {
+      root.addEventListener("message", function (event) {
+        if (event.source !== root.parent || !event.data) return;
+        if (event.data.type === "workflow-load") {
+          onPayload(event.data.payload);
+        }
+      });
+      root.parent.postMessage({ type: "workflow-ready", step: stepName }, "*");
+      return;
+    }
+    var match = /^#handoff-([0-9-]+)$/.exec(root.location.hash || "");
+    if (!match) return;
+    var bus, timer;
+    try {
+      bus = new root.BroadcastChannel("table-handoff-" + match[1]);
+    } catch (e) { return; }
+    timer = root.setTimeout(function () {
+      try { bus.close(); } catch (ignore) {}
+    }, 8000);
+    bus.onmessage = function (event) {
+      var data = event.data || {};
+      if (data.type === "payload") {
+        root.clearTimeout(timer);
+        bus.postMessage({ type: "received" });
+        try { bus.close(); } catch (ignore) {}
+        onPayload(data.value);
+      }
+    };
+    bus.postMessage({ type: "ready" });
+  }
+  function notifyUpstreamChanged(stepName) {
+    if (isWorkflowChild()) {
+      root.parent.postMessage({ type: "workflow-dirty", step: stepName }, "*");
+    }
+  }
+  root.TableBridge = {
+    asText: asText, nameText: nameText, launch: launch, receive: receive,
+    sendHandoff: sendHandoff, receiveHandoff: receiveHandoff,
+    notifyUpstreamChanged: notifyUpstreamChanged
+  };
 })(window);

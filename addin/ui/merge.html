@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>表格汇总 · 表格助手</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="merge.css">
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <svg class="logo" width="28" height="28" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
+      <path d="M1 3h10v6H1zm0 8h10v6H1zm0 8h10v6H1zM13 3h14v6H13zm0 8h9v6h-9z"/>
+      <path d="m15 22 4 3 7-9" fill="none" stroke="currentColor" stroke-width="3"/>
+    </svg>
+    <h1>表格汇总</h1>
+    <span class="modeBadge">本地处理 · 只读预览</span>
+  </div>
+  <div class="headerActions">
+    <button type="button" id="demo" class="link">载入三表联合示例</button>
+    <span class="divider" aria-hidden="true"></span>
+    <button type="button" id="clear" class="link danger">清空</button>
+  </div>
+</header>
+<div class="content">
+  <p class="intro">将多份统一模板、调换列序或异构表头的上报表合并为可追溯来源的总表。每行保留来源文件、工作表与原行号，未处理或缺少必需列的表在报告中单独列明。</p>
+
+  <section class="panelCard">
+    <div class="cardHead">
+      <h2>1. 目标总表列配置</h2>
+      <small>标准模板自动按列名对齐，改名表头可在下方逐表映射</small>
+      <button type="button" id="addSchemaCol" class="soft">+ 新增目标列</button>
+    </div>
+    <div id="schemaList" class="schemaList"></div>
+  </section>
+
+  <section class="panelCard">
+    <div class="cardHead">
+      <h2>2. 导入上报表格</h2>
+      <span id="tableCount" class="metaInfo">尚未导入</span>
+      <div class="importActions">
+        <button type="button" id="pickSelection" class="soft" hidden>读取当前选区</button>
+        <button type="button" id="openSheetPicker" class="soft" hidden>读取当前工作簿工作表</button>
+        <label class="fileBtn soft" for="fileInput">选择本地 CSV / TSV 文件</label>
+        <input type="file" id="fileInput" accept=".csv,.tsv,.txt" multiple hidden>
+      </div>
+    </div>
+
+    <div id="sheetPicker" class="subPanel" hidden>
+      <div class="cardHead">
+        <strong id="bookTitle">当前工作簿</strong>
+        <button type="button" id="importSheets" class="primary">导入已选工作表</button>
+        <button type="button" id="closeSheetPicker" class="link">取消</button>
+      </div>
+      <div id="sheetChecks" class="sheetChecks"></div>
+    </div>
+
+    <div class="pasteAdd">
+      <div class="pasteMeta">
+        <label>来源名称<input type="text" id="pasteFile" placeholder="例如：甲单位上报.xlsx"></label>
+        <label>工作表名<input type="text" id="pasteSheet" placeholder="例如：报名表"></label>
+        <button type="button" id="addPasted" class="soft">添加为一张表</button>
+      </div>
+      <textarea id="pasteText" placeholder="在此粘贴一份上报表格（制表符分隔，首行或前几行为表头）" spellcheck="false"></textarea>
+    </div>
+
+    <div id="tablesList" class="tablesList"></div>
+  </section>
+
+  <footer class="actionCard">
+    <button type="button" id="preview" class="primary">预览汇总结果</button>
+    <span id="message" role="status"></span>
+  </footer>
+
+  <section id="resultSection" hidden>
+    <div id="incompleteBanner" class="warnBanner" role="alert" hidden></div>
+
+    <div class="panelCard">
+      <div class="cardHead">
+        <h2>逐表汇总报告</h2>
+        <span id="reportSummary" class="metaInfo"></span>
+      </div>
+      <div class="results">
+        <table>
+          <thead>
+            <tr>
+              <th>序号</th>
+              <th>来源文件</th>
+              <th>工作表</th>
+              <th>状态</th>
+              <th>纳入行数</th>
+              <th>跳过空行</th>
+              <th>跳过重复表头</th>
+              <th>待处理行</th>
+              <th>说明 / 修正提示</th>
+            </tr>
+          </thead>
+          <tbody id="reportBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panelCard">
+      <div class="toolbar">
+        <h2>总表预览</h2>
+        <span id="mergedInfo" class="metaInfo" role="status"></span>
+        <div class="toolbarActions">
+          <button type="button" id="copyWithTrace" class="soft">复制总表（含来源列）</button>
+          <button type="button" id="copyDataOnly" class="soft">仅复制数据列</button>
+          <button type="button" id="toClean" class="primary">送到数据清洗 →</button>
+          <button type="button" id="toReconcile" class="soft">送到双向核对 →</button>
+        </div>
+      </div>
+      <div id="copyStatus" role="status"></div>
+      <textarea id="manual" readonly hidden aria-label="手动复制总表" spellcheck="false"></textarea>
+      <div class="results">
+        <table id="mergedTable">
+          <thead><tr id="mergedHead"></tr></thead>
+          <tbody id="mergedBody"></tbody>
+        </table>
+      </div>
+      <div id="mergedPages" class="pager" hidden>
+        <button type="button" id="prevPage">上一页</button>
+        <span id="pageInfo" role="status"></span>
+        <button type="button" id="nextPage">下一页</button>
+        <small id="copyAllHint"></small>
+      </div>
+    </div>
+  </section>
+</div>
+</main>
+<script src="../js/input.js"></script>
+<script src="../js/merge.js"></script>
+<script src="bridge.js"></script>
+<script src="merge.js"></script>
+</body>
+</html>

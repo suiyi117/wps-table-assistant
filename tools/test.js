@@ -221,14 +221,18 @@ eval(read("tools/test_names.js"));
   expectError(function () { data.custom(entry, "甲\n乙"); }, "一行");
   var ribbonXml = read("addin/ribbon.xml");
   check(/<group id="staTools" label="核心工具">/.test(ribbonXml), true);
+  check(/<group id="staSuite" label="名单整理">/.test(ribbonXml), true);
   check(/<group id="staHelp" label="帮助">/.test(ribbonXml), true);
   check(/<button id="staNames" label="名称标准化"/.test(ribbonXml), true);
   check(/<button id="staMatch" label="跨表匹配"/.test(ribbonXml), true);
+  check(/<button id="staMerge" label="表格汇总"/.test(ribbonXml), true);
+  check(/<button id="staClean" label="数据清洗"/.test(ribbonXml), true);
+  check(/<button id="staReconcile" label="双向核对"/.test(ribbonXml), true);
   check(/<button id="staPanel" label="工作台"/.test(ribbonXml), true);
   check(/<button id="staInspect" label="检查选区"/.test(ribbonXml), true);
   check(/<button id="staVersion" label="关于 开发版"/.test(ribbonXml), true);
   check(/id="assistantVersion">开发版<\/small>/.test(read("addin/ui/panel.html")), true);
-  check(ribbonXml.match(/<button id="sta\w+"/g).length, 6);
+  check(ribbonXml.match(/<button id="sta\w+"/g).length, 9);
   var controls = {}, reads = 0;
   var panelApp = { get Selection() {
     reads++;
@@ -263,21 +267,32 @@ eval(read("tools/test_names.js"));
   check(dialogs, ["file:///test/ui/dock.html?floating#names", "file:///test/ui/dock.html?floating#match"]);
   check(window.ribbon.GetImage({ Id: "staNames" }), "images/names.png");
   check(window.ribbon.GetImage({ Id: "staMatch" }), "images/match.png");
+  check(window.ribbon.GetImage({ Id: "staMerge" }), "images/merge.png");
+  check(window.ribbon.GetImage({ Id: "staClean" }), "images/clean.png");
+  check(window.ribbon.GetImage({ Id: "staReconcile" }), "images/reconcile.png");
   check(window.ribbon.GetImage({ Id: "staPanel" }), "images/panel.png");
   check(window.ribbon.GetImage({ Id: "staGuide" }), "images/guide.png");
   check(window.ribbon.GetImage({ Id: "staVersion" }), "images/info.png");
   check(window.ribbon.GetImage({ Id: "staInspect" }), "images/inspect.png");
-  check(ribbonXml.match(/size="large"/g).length, 2);
+  check(ribbonXml.match(/size="large"/g).length, 5);
   check(window.ribbon.GetImage({ id: "unknown" }), "");
   window.ribbon.OnPanel();
   window.ribbon.OnGuide();
   window.ribbon.OnBoundary();
   window.ribbon.OnInspect();
+  window.ribbon.OnMerge();
+  window.ribbon.OnClean();
+  window.ribbon.OnReconcile();
+  window.ribbon.OnWorkflow();
   check(dialogs.slice(2), [
     "file:///test/ui/panel.html",
     "file:///test/ui/panel.html#guide",
     "file:///test/ui/panel.html#boundary",
-    "file:///test/ui/panel.html#inspect"
+    "file:///test/ui/panel.html#inspect",
+    "file:///test/ui/merge.html",
+    "file:///test/ui/clean.html",
+    "file:///test/ui/reconcile.html",
+    "file:///test/ui/workflow.html"
   ]);
   var createdPanes = [], overlapping = false;
   var paneHost = { navigator: { platform: "MacIntel" }, location: { href: "file:///test/index.html" },
@@ -349,4 +364,8 @@ eval(read("tools/test_names.js"));
   check(TableInput.isNotice("青中、青西社区"), true);
   check(TableInput.isNotice("甲\t乙，丙"), false);
 })();
+eval(read("addin/js/merge.js"));
+eval(read("addin/js/clean.js"));
+eval(read("addin/js/reconcile.js"));
+eval(read("tools/test_p0.js"));
 console.log("通过 " + count + " 项检查");

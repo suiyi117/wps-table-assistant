@@ -501,9 +501,9 @@ def main():
 
         r_match = run_chrome_suite(base, "ui/match.html", MATCH_TEST_JS, "__RUN_MATCH_E2E__", match_payload)
         if not r_match.get("ok"):
-            raise SystemExit(f"智能匹配 E2E 失败（已过 {r_match.get('count')} 项）：{r_match.get('error')}")
+            raise SystemExit(f"跨表匹配 E2E 失败（已过 {r_match.get('count')} 项）：{r_match.get('error')}")
         print(
-            f"[智能匹配 E2E] 通过 {r_match['count']} 项检查 | "
+            f"[跨表匹配 E2E] 通过 {r_match['count']} 项检查 | "
             f"188×238 匹配耗时 {r_match['metrics']['matchMs']}ms | "
             f"{r_match['metrics']['summary']}"
         )

@@ -13,6 +13,20 @@
             screentip="按姓名和单位从另一张表匹配目标列"
             supertip="选取待查名单和来源名单，按姓名和单位提取职务等列，标出重名、缺项和未找到记录。"/>
         </group>
+        <group id="staSuite" label="名单整理">
+          <button id="staMerge" label="表格汇总" size="large"
+            getImage="ribbon.GetImage" onAction="ribbon.OnMerge"
+            screentip="合并统一模板、调换列序或异构上报表格"
+            supertip="逐表检查表头与列映射，保留来源文件、工作表与原行号，不修改原工作簿。"/>
+          <button id="staClean" label="数据清洗" size="large"
+            getImage="ribbon.GetImage" onAction="ribbon.OnClean"
+            screentip="按列清洗姓名空格、单位、日期和电话"
+            supertip="逐项预览原值与建议值，歧义值保留原文并提示，可单独排除某一行。"/>
+          <button id="staReconcile" label="双向核对" size="large"
+            getImage="ribbon.GetImage" onAction="ribbon.OnReconcile"
+            screentip="对比应报名单与实报名单，找出漏报、新增与变化"
+            supertip="自由选择身份字段与比较字段，区分缺项、重复、未报名、新增待确认和字段变化。"/>
+        </group>
         <group id="staHelp" label="帮助">
           <button id="staPanel" label="工作台" size="normal"
             getImage="ribbon.GetImage" onAction="ribbon.OnPanel"

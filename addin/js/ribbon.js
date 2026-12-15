@@ -3,6 +3,9 @@
   var ICONS = {
     staNames: "images/names.png",
     staMatch: "images/match.png",
+    staMerge: "images/merge.png",
+    staClean: "images/clean.png",
+    staReconcile: "images/reconcile.png",
     staPanel: "images/panel.png",
     staGuide: "images/guide.png",
     staInspect: "images/inspect.png",
@@ -26,6 +29,16 @@
       }
     } catch (ignore) {}
     return { width: w, height: h };
+  }
+
+  function openPage(page, title, width, height, hash) {
+    var url = pageUrl(page, hash);
+    var size = fitSize(width, height || 720);
+    try {
+      if (root.wps.ShowDialog(url, title, size.width, size.height, false, true) === false) {
+        throw new Error("WPS 未打开窗口");
+      }
+    } catch (e) { root.alert("无法打开" + title + "窗口，请检查 WPS 加载项环境。"); }
   }
 
   function openTool(page, title, width, height, hash) {
@@ -115,6 +128,10 @@
     GetImage: getImage,
     OnMatch: function () { openPane("match", "跨表匹配", 980, 700); },
     OnNames: function () { openPane("names", "名称标准化", 1080, 700); },
+    OnMerge: function () { openPage("merge", "表格汇总", 1120, 740); },
+    OnClean: function () { openPage("clean", "数据清洗", 1100, 740); },
+    OnReconcile: function () { openPage("reconcile", "双向名单核对", 1120, 740); },
+    OnWorkflow: function () { openPage("workflow", "报名全流程", 1160, 760); },
     OnPanel: function () { openPane("panel", "工作台", 420, 660); },
     OnInspect: function () { openTool("panel", "检查选区", 440, 420, "inspect"); },
     OnGuide: function () { openTool("panel", "表格助手 · 使用指南", 440, 620, "guide"); },

@@ -7,6 +7,8 @@
   var filter = get("filter"), copy = get("copy"), manual = get("manual");
   var records = [], visible = [], priority = false;
   var sourceRows = [], active = null, pageSize = 20;
+  var resultPage = 0, resultPageSize = 200;
+  var extraSelects = [], returnTitles = ["提取列"];
   var panel = get("candidates"), details = get("candidateBody");
 
   function countLines(text) {
@@ -130,6 +132,8 @@
     copy.disabled = get("controls").hidden = true;
     filter.value = "all";
     get("results").hidden = true;
+    resultPage = 0;
+    if (isBrowser && get("resultPages")) get("resultPages").hidden = true;
     output.textContent = message.textContent = message.className = "";
   }
   function report(error) {
@@ -181,18 +185,125 @@
   }
   var leftList = bindList("target", "待查名单", ["姓名", "单位"]);
   var rightList = bindList("source", "来源名单", ["姓名", "单位", "提取列"]);
+  function sourceSchemaInfo() {
+    var first = source.value.split(/[\r\n]/, 1)[0].split("\t");
+    var width = source.value ? first.length : 3;
+    var header = get("sourceHeader").checked;
+    var titles = header ? first.map(function (s) { return s.trim(); }) : [];
+    return { width: width, titles: titles, header: header };
+  }
+  function populateExtraSelect(select, keepValue) {
+    var info = sourceSchemaInfo();
+    select.options.length = 0;
+    select.add(new Option("请选择", "-1"));
+    for (var j = 0; j < info.width; j++) {
+      select.add(new Option("第 " + (j + 1) + " 列" + (info.titles[j] ? " · " + info.titles[j] : ""), String(j)));
+    }
+    if (keepValue && Number(keepValue) >= 0 && Number(keepValue) < info.width) {
+      select.value = keepValue;
+    } else {
+      select.value = "-1";
+    }
+    select.className = select.value === "-1" ? "unmapped" : "";
+  }
+  function refreshExtraSelects() {
+    if (!isBrowser) return;
+    extraSelects.forEach(function (select) {
+      populateExtraSelect(select, select.value);
+    });
+  }
+  function addExtraColumn(initialValue) {
+    if (!isBrowser || !get("extraCols")) return;
+    var wrap = document.createElement("span");
+    wrap.className = "extraColItem";
+    var label = document.createElement("span");
+    label.textContent = "提取列" + (extraSelects.length + 2);
+    var select = document.createElement("select");
+    select.setAttribute("aria-label", "额外提取列");
+    populateExtraSelect(select, initialValue);
+    select.onchange = function () {
+      select.className = select.value === "-1" ? "unmapped" : "";
+      reset();
+    };
+    var remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "link danger";
+    remove.textContent = "移除";
+    remove.onclick = function () {
+      var idx = extraSelects.indexOf(select);
+      if (idx >= 0) extraSelects.splice(idx, 1);
+      wrap.parentNode.removeChild(wrap);
+      Array.prototype.forEach.call(get("extraCols").children, function (node, i) {
+        node.firstChild.textContent = "提取列" + (i + 2);
+      });
+      reset();
+    };
+    wrap.appendChild(label);
+    wrap.appendChild(select);
+    wrap.appendChild(remove);
+    get("extraCols").appendChild(wrap);
+    extraSelects.push(select);
+    reset();
+  }
+  function clearExtraColumns() {
+    if (!isBrowser || !get("extraCols")) return;
+    extraSelects = [];
+    get("extraCols").textContent = "";
+  }
+  if (isBrowser && get("addExtraCol")) {
+    get("addExtraCol").onclick = function () { addExtraColumn("-1"); };
+    var origSourceInput = source.oninput;
+    source.oninput = get("sourceHeader").onchange = function () {
+      origSourceInput();
+      refreshExtraSelects();
+    };
+  }
+  function syncTableHeaders() {
+    if (!isBrowser) return;
+    var headRow = get("headings");
+    var baseHeads = ["待查序号", "姓名", "单位", "状态", "来源序号"].concat(returnTitles);
+    headRow.textContent = "";
+    baseHeads.forEach(function (t) {
+      var th = document.createElement("th");
+      th.textContent = t;
+      headRow.appendChild(th);
+    });
+    var candHead = get("candidateHead");
+    if (candHead) {
+      candHead.textContent = "";
+      ["来源序号", "来源姓名", "来源单位"].concat(returnTitles).forEach(function (t) {
+        var th = document.createElement("th");
+        th.textContent = t;
+        candHead.appendChild(th);
+      });
+    }
+  }
   function pick(field, width, list) {
     reset();
-    try { field.value = root.TableInput.selection(root.wps, width); list.refresh(); }
+    try { field.value = root.TableInput.selection(root.wps, width); list.refresh(); refreshExtraSelects(); }
     catch (e) { report(e); }
   }
   function preview() {
     reset();
     try {
       var left = leftList.read();
-      var right = rightList.read();
+      var rightCols = [Number(get("source0").value), Number(get("source1").value), Number(get("source2").value)];
+      extraSelects.forEach(function (sel) { rightCols.push(Number(sel.value)); });
+      var right = root.TableInput.project(source.value, rightCols, get("sourceHeader").checked, "来源名单");
       if (!left.length || !right.length) throw new Error("两份名单都需要至少一行数据。");
-      var results = root.TableMatch.preview(left, right, root.TableInput.parse(aliases.value));
+      var multi = extraSelects.length > 0;
+      if (multi) {
+        var info = sourceSchemaInfo();
+        returnTitles = rightCols.slice(2).map(function (c, idx) {
+          return info.header && info.titles[c] ? info.titles[c] : ("提取列" + (idx + 1));
+        });
+      } else {
+        returnTitles = ["提取列"];
+      }
+      syncTableHeaders();
+      var results = multi ?
+        root.TableMatch.previewMulti(left, right, root.TableInput.parse(aliases.value)) :
+        root.TableMatch.preview(left, right, root.TableInput.parse(aliases.value));
       sourceRows = right;
       var count = 0;
       records = results.map(function (item, i) {
@@ -200,9 +311,13 @@
         if (matched) count++;
         var rows = item.hits.slice(0, 10).map(function (n) { return n + 1; }).join("、");
         if (item.hits.length > 10) rows += "…共 " + item.hits.length + " 条";
+        var extracted = multi ?
+          (item.values ? item.values.map(function (v) { return v == null ? "" : String(v); }) :
+            returnTitles.map(function () { return ""; })) :
+          [item.value == null ? "" : item.value];
         return {
           matched: matched, status: item.status, hits: item.hits,
-          cells: [String(i + 1), left[i][0], left[i][1], item.status, rows, item.value == null ? "" : item.value]
+          cells: [String(i + 1), left[i][0], left[i][1], item.status, rows].concat(extracted)
         };
       });
       message.textContent = "共 " + left.length + " 条，唯一命中 " + count + " 条，待核实 " + (left.length - count) + " 条。两份名单的序号均从 1 开始，不含表头。";
@@ -211,18 +326,13 @@
       render();
     } catch (e) { report(e); }
   }
-  function render() {
+  function renderRowsPage() {
     closeCandidates();
-    clearCopy();
     output.textContent = "";
-    var mode = filter.value;
-    syncQuickFilters();
-    visible = records.filter(function (row) {
-      if (mode === "review") return !row.matched;
-      if (mode === "matched") return row.matched;
-      return mode === "all" || mode === row.status;
-    });
-    visible.forEach(function (row) {
+    var paged = isBrowser && visible.length > resultPageSize;
+    var start = paged ? resultPage * resultPageSize : 0;
+    var end = paged ? Math.min(visible.length, start + resultPageSize) : visible.length;
+    visible.slice(start, end).forEach(function (row) {
       var tr = output.insertRow(-1);
       if (!row.matched) tr.className = "warn";
       row.cells.forEach(function (v, col) {
@@ -232,9 +342,37 @@
         if (col === 4 && row.hits.length > 1) addCandidates(cell, row);
       });
     });
+    if (isBrowser && get("resultPages")) {
+      get("resultPages").hidden = !paged;
+      if (paged) {
+        get("resPrev").disabled = resultPage === 0;
+        get("resNext").disabled = end >= visible.length;
+        get("resPageInfo").textContent = "第 " + (start + 1) + "–" + end + " / " + visible.length + " 条";
+        get("resCopyHint").textContent = "复制将输出当前筛选全部 " + visible.length + " 条";
+      }
+    }
+  }
+  function render() {
+    closeCandidates();
+    clearCopy();
+    resultPage = 0;
+    var mode = filter.value;
+    syncQuickFilters();
+    visible = records.filter(function (row) {
+      if (mode === "review") return !row.matched;
+      if (mode === "matched") return row.matched;
+      return mode === "all" || mode === row.status;
+    });
+    renderRowsPage();
     get("shown").textContent = visible.length ? "显示 " + visible.length + " 条" : "没有符合条件的记录";
     copy.disabled = get("results").hidden = !visible.length;
     if (isBrowser) get("deliver").disabled = !visible.length;
+  }
+  if (isBrowser && get("resPrev")) {
+    get("resPrev").onclick = function () { if (resultPage > 0) { resultPage--; renderRowsPage(); } };
+    get("resNext").onclick = function () {
+      if ((resultPage + 1) * resultPageSize < visible.length) { resultPage++; renderRowsPage(); }
+    };
   }
   function asText(value) {
     // 将可能被表格当作公式或引号字段解析的内容按文本复制。
@@ -309,6 +447,9 @@
     rightList.refresh();
   }
   get("clear").onclick = function () {
+    clearExtraColumns();
+    returnTitles = ["提取列"];
+    syncTableHeaders();
     target.value = source.value = aliases.value = "";
     updateAliasMeta();
     setHeaders(false);
@@ -352,10 +493,12 @@
     var state = { targetHeader: get("targetHeader").checked, sourceHeader: get("sourceHeader").checked };
     settings.forEach(function (id) { state[id] = get(id).value; });
     var count = visible.filter(function (item) { return !item.matched; }).length;
+    var colCount = get("headings").cells.length;
+    var headLabel = colCount === 6 ? "六列表头" : colCount + " 列表头";
     return {
       state: state, text: copyText(visible),
       summary: "共 " + records.length + " 条 · 当前筛选 " + visible.length + " 条\n其中待核实 " +
-        count + " 条，复制包含六列表头。"
+        count + " 条，复制包含" + headLabel + "。"
     };
   });
 })(window);

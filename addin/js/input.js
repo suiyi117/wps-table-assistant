@@ -179,10 +179,139 @@
     };
     return capture;
   }
+  function asText(value) {
+    var text = value == null ? "" : String(value);
+    return /^[\s\u200b]*[=+@"-]/.test(text) ? "'" + text : text;
+  }
+  function parseCsv(text) {
+    if (!text) return [];
+    var clean = String(text).replace(/^\ufeff/, "").replace(/\r\n?/g, "\n").replace(/\n$/, "");
+    if (!clean.trim()) return [];
+    var lines = clean.split("\n"), rows = [], i;
+    for (i = 0; i < lines.length; i++) {
+      var line = lines[i], row = [], field = "", inQuotes = false, j, ch;
+      for (j = 0; j < line.length; j++) {
+        ch = line.charAt(j);
+        if (inQuotes) {
+          if (ch === "\"") {
+            if (j + 1 < line.length && line.charAt(j + 1) === "\"") {
+              field += "\"";
+              j++;
+            } else {
+              inQuotes = false;
+            }
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === "," ) {
+            row.push(field);
+            field = "";
+          } else if (ch === "\"" && !field) {
+            inQuotes = true;
+          } else {
+            field += ch;
+          }
+        }
+      }
+      if (inQuotes) {
+        throw new Error("CSV 第 " + (i + 1) + " 行存在未闭合引号或单元格内换行，暂不支持。");
+      }
+      row.push(field);
+      rows.push(row);
+    }
+    return rows;
+  }
+  function parseDelimited(text, isCsv) {
+    return isCsv ? parseCsv(text) : parse(text);
+  }
+  function workbookSheets(host) {
+    if (!host) throw new Error("请在 WPS 表格中读取工作表，或直接粘贴/导入文本文件。");
+    var app = host.EtApplication ? host.EtApplication() : host.Application;
+    var book = app && app.ActiveWorkbook;
+    var sheets = book && book.Worksheets;
+    if (!book || !sheets || typeof sheets.Item !== "function") {
+      throw new Error("未检测到活动工作簿，请先打开表格文件。");
+    }
+    var list = [], i;
+    for (i = 1; i <= sheets.Count; i++) {
+      try {
+        var ws = sheets.Item(i);
+        if (ws && ws.Name) list.push(String(ws.Name));
+      } catch (ignore) {}
+    }
+    return { book: String(book.Name || "当前工作簿"), sheets: list };
+  }
+  function readSheet(host, sheetName, maxRows) {
+    if (!host) throw new Error("请在 WPS 表格中读取工作表。");
+    var app = host.EtApplication ? host.EtApplication() : host.Application;
+    var book = app && app.ActiveWorkbook;
+    var sheets = book && book.Worksheets;
+    if (!book || !sheets || typeof sheets.Item !== "function") {
+      throw new Error("未检测到活动工作簿，请先打开表格文件。");
+    }
+    var target = null, i;
+    for (i = 1; i <= sheets.Count; i++) {
+      var ws = sheets.Item(i);
+      if (ws && String(ws.Name) === sheetName) {
+        target = ws;
+        break;
+      }
+    }
+    if (!target) throw new Error("未找到工作表「" + sheetName + "」。");
+    var used = target.UsedRange;
+    if (!used || !used.Rows || !used.Columns) {
+      return { book: String(book.Name || "当前工作簿"), sheet: sheetName, startRow: 1, rows: [] };
+    }
+    var rowCount = Number(used.Rows.Count) || 0;
+    var colCount = Number(used.Columns.Count) || 0;
+    var limit = maxRows || 10000;
+    if (!rowCount || !colCount) {
+      return { book: String(book.Name || "当前工作簿"), sheet: sheetName, startRow: Number(used.Row) || 1, rows: [] };
+    }
+    if (rowCount > limit) {
+      throw new Error("工作表「" + sheetName + "」共 " + rowCount + " 行，超过单次 " + limit + " 行上限。");
+    }
+    var raw = used.Value2;
+    if (rowCount === 1 && colCount === 1 && !Array.isArray(raw)) raw = [[raw]];
+    if (!Array.isArray(raw) || raw.length !== rowCount) {
+      throw new Error("无法读取工作表「" + sheetName + "」内容，请复制后粘贴。");
+    }
+    var startRow = Number(used.Row) || 1;
+    var rows = raw.map(function (row, r) {
+      if (!Array.isArray(row) || row.length !== colCount) {
+        throw new Error("工作表「" + sheetName + "」第 " + (startRow + r) + " 行格式异常。");
+      }
+      return row.map(function (cell) {
+        var text = cell == null ? "" : String(cell);
+        if (/[\t\r\n]/.test(text)) {
+          throw new Error("工作表「" + sheetName + "」第 " + (startRow + r) + " 行含换行或制表符，暂不支持。");
+        }
+        return text;
+      });
+    });
+    return { book: String(book.Name || "当前工作簿"), sheet: sheetName, startRow: startRow, rows: rows };
+  }
+  function readSelectionTable(host) {
+    var data = readSelection(host, 1, false, true);
+    var rows = data.values.map(function (line) { return line.split("\t"); });
+    return {
+      values: data.values,
+      rows: rows,
+      start: data.start || 1,
+      label: data.label,
+      text: data.values.join("\n")
+    };
+  }
   function selection(host, minimum) { return readSelection(host, minimum, false); }
   function listColumn(host, minimum) { return readSelection(host, minimum, false, true); }
   function nameColumn(host) { return readSelection(host, 1, true); }
-  root.TableInput = { windowSources: windowSources, activateSource: activateSource, captureWindow: captureWindow,
-    parse: parse, project: project, rangeAddress: rangeAddress, captureSelection: captureSelection, selection: selection, listColumn: listColumn, nameColumn: nameColumn,
-    isNotice: isNotice, extractNames: extractNames };
+  root.TableInput = {
+    windowSources: windowSources, activateSource: activateSource, captureWindow: captureWindow,
+    parse: parse, parseCsv: parseCsv, parseDelimited: parseDelimited, asText: asText,
+    project: project, rangeAddress: rangeAddress, captureSelection: captureSelection,
+    selection: selection, listColumn: listColumn, nameColumn: nameColumn,
+    workbookSheets: workbookSheets, readSheet: readSheet, readSelectionTable: readSelectionTable,
+    isNotice: isNotice, extractNames: extractNames
+  };
 })(typeof window !== "undefined" ? window : this);
