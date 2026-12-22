@@ -13,7 +13,7 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
         base = Path(folder)
         page = base / "addin/ui/names.html"
-        for module in ("ui/names.html", "ui/bridge.js", "ui/base.css", "ui/names.css", "ui/names.js",
+        for module in ("ui/names.html", "js/floating.js", "ui/dialog.css", "ui/bridge.js", "ui/base.css", "ui/names.css", "ui/names.js",
                        "js/names.js", "js/pinyin.js", "js/samples.js", "js/input.js"):
             dest = base / "addin" / module
             dest.parent.mkdir(parents=True, exist_ok=True)

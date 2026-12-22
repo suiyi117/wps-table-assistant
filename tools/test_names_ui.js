@@ -209,8 +209,11 @@
         get("tableSearch").oninput();
         check(get("rows").rows.length, 1);
         check(row(0).cells[1].textContent, "远帆公司");
-        get("tableSearch").value = "";
+        get("tableSearch").value = "不存在的名称";
         get("tableSearch").oninput();
+        check(!!get("rows").querySelector(".emptyAction"), true);
+        get("rows").querySelector(".emptyAction").click();
+        check(get("tableSearch").value, "");
         check(get("rows").rows.length, 50);
         action(2, 0);
         check(get("overlay").hidden, false);

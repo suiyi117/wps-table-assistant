@@ -4,16 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>双向名单核对 · 表格助手</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="reconcile.css">
+<link rel="stylesheet" href="dialog.css">
 </head>
 <body>
 <main>
 <header>
   <div class="brand">
-    <svg class="logo" width="28" height="28" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
-      <path d="M1 3h10v6H1zm0 8h10v6H1zm0 8h10v6H1zM13 3h14v6H13zm0 8h9v6h-9z"/>
-      <path d="m15 22 4 3 7-9" fill="none" stroke="currentColor" stroke-width="3"/>
+    <svg class="logo" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+      <rect x="1" y="1" width="26" height="26" rx="7.5" fill="currentColor"/>
+      <path d="M7 8.5h6.5M7 14h5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      <path d="M7 19.5h3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+      <path d="m13.5 18.6 2.7 2.7 4.8-6.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
     <h1>双向名单核对</h1>
     <span class="modeBadge">本地处理 · 只读预览</span>
@@ -23,12 +27,13 @@
     <span class="divider" aria-hidden="true"></span>
     <button type="button" id="demoTransfer" class="link">人员调动示例</button>
     <span class="divider" aria-hidden="true"></span>
-    <button type="button" id="clear" class="link danger">清空</button>
+    <button type="button" id="clear" class="link danger" title="清空两份名单、映射与核对结果（不可撤销）">清空</button>
   </div>
 </header>
 <div class="content">
-  <p class="intro">自由选择一个或多个身份字段（如姓名+单位，或人员编号）以及需要比较的内容字段（如职务），双向区分未报名（催报）、新增待确认、信息变化、重复复核与身份字段缺失。</p>
+  <p class="intro">把两份名单放在一起比对：谁报了名、谁还没报、哪些是新增的、哪些信息有变化，都会分门别类列出来。</p>
 
+  <div class="stepBar"><span class="stepNo">1</span>放入两份名单 <small>左边是应报名单，右边是实报名单；可以粘贴或读取表格选区</small></div>
   <div class="pair">
     <section class="card" id="expCard">
       <div class="cardHead">
@@ -53,17 +58,18 @@
   </div>
 
   <section class="panelCard">
+    <div class="stepBar"><span class="stepNo">2</span>按什么核对 <small>先选「靠什么认出同一个人」，再选「比较哪些信息有没有变」</small></div>
     <div class="mappingGrid">
       <div>
         <div class="cardHead">
-          <h2>身份字段（至少 1 项，判断是否为同一人）</h2>
+          <h2>身份字段 · 用来认人（至少一项）</h2>
           <button type="button" id="addKeyPair" class="soft">+ 添加身份字段</button>
         </div>
         <div id="keyPairs" class="pairRows"></div>
       </div>
       <div>
         <div class="cardHead">
-          <h2>比较字段（可选，核对双方信息变化）</h2>
+          <h2>比较字段 · 用来查变化（选填）</h2>
           <button type="button" id="addCompPair" class="soft">+ 添加比较字段</button>
         </div>
         <div id="compPairs" class="pairRows"></div>
@@ -72,7 +78,7 @@
 
     <div class="aliasSection">
       <div class="cardHead">
-        <label for="aliases">单位别名归一（选填）</label>
+        <label for="aliases">单位别名：把同一单位的不同写法当成一个（选填）</label>
         <label class="inlineOpt">应用到身份字段<select id="aliasKeySelect"><option value="-1">不启用</option></select></label>
       </div>
       <textarea id="aliases" placeholder="每行：标准全称 ⇥ 简称1 ⇥ 简称2（仅本次有效）" spellcheck="false"></textarea>
@@ -80,7 +86,7 @@
   </section>
 
   <footer class="actionCard">
-    <button type="button" id="preview" class="primary">开始双向核对</button>
+    <button type="button" id="preview" class="primary" title="开始双向核对（Ctrl / ⌘ + Enter）" aria-keyshortcuts="Control+Enter Meta+Enter">开始双向核对</button>
     <span id="message" role="status"></span>
   </footer>
 
@@ -89,6 +95,7 @@
 
     <div class="panelCard">
       <div class="toolbar">
+        <h2><span class="stepNo">3</span>核对结果</h2>
         <div id="filterTabs" class="segmented" role="group" aria-label="按核对结论筛选">
           <button type="button" id="fAll" data-mode="all" aria-pressed="true">全部</button>
           <button type="button" id="fFollowup" data-mode="followup" aria-pressed="false">待跟进</button>
@@ -134,6 +141,7 @@
   </section>
 </div>
 </main>
+<script src="../js/floating.js"></script>
 <script src="../js/input.js"></script>
 <script src="../js/reconcile.js"></script>
 <script src="bridge.js"></script>

@@ -4,16 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>跨表匹配 · 表格助手</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="match.css">
+<link rel="stylesheet" href="dialog.css">
 </head>
 <body>
 <main>
 <header>
   <div class="brand">
-    <svg class="logo" width="28" height="28" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
-      <path d="M1 3h10v6H1zm0 8h10v6H1zm0 8h10v6H1zM13 3h14v6H13zm0 8h9v6h-9z"/>
-      <path d="m15 22 4 3 7-9" fill="none" stroke="currentColor" stroke-width="3"/>
+    <svg class="logo" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+      <rect x="1" y="1" width="26" height="26" rx="7.5" fill="currentColor"/>
+      <path d="M7 8.5h6.5M7 14h5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      <path d="M7 19.5h3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+      <path d="m13.5 18.6 2.7 2.7 4.8-6.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
     <h1>跨表匹配</h1>
     <span class="modeBadge">本地处理 · 只读预览</span>
@@ -21,11 +25,14 @@
   <div class="headerActions">
     <button type="button" id="demo" class="link">载入示例</button>
     <span class="divider" aria-hidden="true"></span>
-    <button type="button" id="clear" class="link danger">清空</button>
+    <button type="button" id="clear" class="link danger" title="清空两栏名单、别名与匹配结果（不可撤销）">清空</button>
   </div>
 </header>
 <div class="content">
-  <p class="intro">按姓名和单位，从来源名单匹配待查人员的职务等提取列。只有唯一命中时才显示提取结果。请粘贴两份名单（制表符分列）或分别读取连续选区。</p>
+  <p class="intro">左边放要查询的名单，右边放有答案的来源表。工具会按「姓名 + 单位」查找并取出职务等列；遇到重名或找不到时不会乱填，会单独标出来让你核对。</p>
+  <div class="flowSteps" aria-label="操作步骤">
+    <span><b>1</b>放两份名单</span><span><b>2</b>确认姓名、单位和要取的列</span><span><b>3</b>核对后复制</span>
+  </div>
   <div class="pair">
     <section class="card" id="targetCard">
       <div class="cardHead">
@@ -67,15 +74,15 @@
   </div>
   <section class="card aliasCard">
     <div class="cardHead">
-      <label for="aliases">单位别名</label>
+      <label for="aliases">单位别名（不同写法对照）</label>
       <span class="metaInfo">选填</span>
       <span id="aliasMeta" class="metaInfo">未配置</span>
     </div>
-    <p class="cardDesc">每行一个单位，先填全称，再填简称，用制表符分隔。仅本次有效。</p>
+    <p class="cardDesc">选填。同一单位有不同写法时填在这里：每行先写完整名称，再写简称，用制表符分隔。只在本次使用。</p>
     <textarea id="aliases" placeholder="例如：青川市人力资源和社会保障局	市人社局	人社局" spellcheck="false"></textarea>
   </section>
   <footer class="actionCard">
-    <button type="button" id="preview" class="primary">预览匹配</button>
+    <button type="button" id="preview" class="primary" title="预览匹配（Ctrl / ⌘ + Enter）" aria-keyshortcuts="Control+Enter Meta+Enter">预览匹配</button>
     <span id="message" role="status"></span>
   </footer>
   <div id="controls" hidden>
@@ -130,6 +137,7 @@
 </div>
 </main>
 <script src="../js/match.js"></script>
+<script src="../js/floating.js"></script>
 <script src="../js/input.js"></script>
 <div id="transferStatus" role="status" hidden></div>
 <script src="bridge.js"></script>

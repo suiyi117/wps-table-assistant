@@ -127,6 +127,15 @@
     var box = get("tablesList");
     box.textContent = "";
     get("tableCount").textContent = tables.length ? "已导入 " + tables.length + " 份表" : "尚未导入";
+    if (!tables.length) {
+      var empty = document.createElement("div");
+      empty.className = "emptyState tablesEmpty";
+      var emptyTitle = document.createElement("strong");
+      emptyTitle.textContent = "还没有上报表格";
+      empty.appendChild(emptyTitle);
+      empty.appendChild(document.createTextNode("可粘贴表格内容、选择本地 CSV / TSV 文件，或将文件拖到上方导入。"));
+      box.appendChild(empty);
+    }
     tables.forEach(function (table, tIdx) {
       var st = tableStatus(table);
       var card = document.createElement("div");
@@ -143,10 +152,23 @@
       var meta = document.createElement("small");
       meta.textContent = table.error ? st.hint :
         (table.rawRows.length + " 行" + (st.hint ? " · " + st.hint : ""));
+      var toggleBtn = null;
+      if (!table.error && table.rawRows.length) {
+        toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "link tableToggle";
+        toggleBtn.textContent = table.collapsed ? "展开详情" : "收起详情";
+        toggleBtn.setAttribute("aria-expanded", String(!table.collapsed));
+        toggleBtn.onclick = function () {
+          table.collapsed = !table.collapsed;
+          renderTables();
+        };
+      }
       var removeBtn = document.createElement("button");
       removeBtn.type = "button";
       removeBtn.className = "link danger right";
       removeBtn.textContent = "移除";
+      removeBtn.setAttribute("aria-label", "移除 " + table.fileName + " " + table.sheetName);
       removeBtn.onclick = function () {
         tables.splice(tIdx, 1);
         invalidate();
@@ -167,10 +189,19 @@
         };
         head.appendChild(confirmBtn);
       }
+      if (toggleBtn) head.appendChild(toggleBtn);
       head.appendChild(removeBtn);
       card.appendChild(head);
 
-      if (!table.error && table.rawRows.length) {
+      if (table.collapsed && !table.error && table.rawRows.length) {
+        var summary = document.createElement("small");
+        summary.className = "collapsedHint";
+        summary.textContent = "表头：" + (table.headerRow > 0 ? "第 " + table.headerRow + " 行" : "无表头") +
+          " · 已收起映射与原始预览";
+        card.appendChild(summary);
+      }
+
+      if (!table.error && table.rawRows.length && !table.collapsed) {
         var maxWidth = 0;
         table.rawRows.forEach(function (r) { if (r.length > maxWidth) maxWidth = r.length; });
         var titles = table.headerRow > 0 && table.rawRows[table.headerRow - 1] ?
@@ -394,10 +425,8 @@
     } catch (e) { setError(e.message); }
   };
 
-  get("fileInput").onchange = function () {
-    var files = Array.prototype.slice.call(this.files || []);
-    this.value = "";
-    files.forEach(function (file) {
+  function importFiles(files) {
+    Array.prototype.slice.call(files || []).forEach(function (file) {
       var reader = new root.FileReader();
       var isCsv = /\.csv$/i.test(file.name);
       reader.onload = function () {
@@ -413,7 +442,61 @@
       };
       reader.readAsText(file, "utf-8");
     });
+  }
+
+  get("fileInput").onchange = function () {
+    var files = Array.prototype.slice.call(this.files || []);
+    this.value = "";
+    importFiles(files);
   };
+
+  var importCard = get("importCard");
+  if (importCard) {
+    var dragDepth = 0;
+    function dragTypes(transfer) {
+      return transfer && transfer.types ? Array.prototype.slice.call(transfer.types) : [];
+    }
+    function isEditable(node) {
+      return node && /^(INPUT|TEXTAREA|SELECT)$/.test(node.tagName);
+    }
+    importCard.ondragenter = function (event) {
+      if (dragTypes(event.dataTransfer).indexOf("Files") < 0) return;
+      event.preventDefault();
+      dragDepth++;
+      importCard.classList.add("dragging");
+    };
+    importCard.ondragover = function (event) {
+      var types = dragTypes(event.dataTransfer);
+      if (types.indexOf("Files") >= 0 || (types.indexOf("text/plain") >= 0 && !isEditable(event.target))) {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "copy";
+      }
+    };
+    importCard.ondragleave = function () {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (!dragDepth) importCard.classList.remove("dragging");
+    };
+    importCard.ondrop = function (event) {
+      dragDepth = 0;
+      importCard.classList.remove("dragging");
+      var transfer = event.dataTransfer;
+      if (!transfer) return;
+      var files = transfer.files && transfer.files.length ? transfer.files : null;
+      if (files) {
+        event.preventDefault();
+        importFiles(files);
+        return;
+      }
+      var text = transfer.getData && transfer.getData("text/plain");
+      if (text && !isEditable(event.target)) {
+        event.preventDefault();
+        get("pasteText").value = text;
+        get("pasteText").focus();
+        get("message").className = "";
+        get("message").textContent = "已填入拖入的文字，请确认来源名称后点击「添加为一张表」。";
+      }
+    };
+  }
 
   get("pickSelection").onclick = function () {
     try {
@@ -534,6 +617,18 @@
       }
     });
   }
+
+  document.onkeydown = function (event) {
+    if (event.key === "Escape" && !get("sheetPicker").hidden) {
+      get("sheetPicker").hidden = true;
+      get("openSheetPicker").focus();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      runPreview();
+    }
+  };
 
   renderSchema();
   renderTables();

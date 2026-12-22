@@ -5,10 +5,13 @@
   function launch(open, snapshot, finish, frame) {
     var key = Array.prototype.join.call(root.crypto.getRandomValues(new Uint32Array(4)), "-");
     var port = frame ? null : channel(key), sent = false, closed = false;
+    var pane, watch;
     function stop(result, message) {
       if (closed) return;
       closed = true;
       snapshot = null;
+      if (watch) root.clearInterval(watch);
+      if (pane) root.TableFloating.dispose(pane);
       root.clearTimeout(timer);
       if (frame) root.removeEventListener("message", connect);
       if (port) port.close();
@@ -41,7 +44,16 @@
     if (frame) root.addEventListener("message", connect);
     else port.onmessage = handle;
     try {
-      if (open((frame ? "#embedded-" : "#review-") + key) === false) throw new Error();
+      var opened = open((frame ? "#embedded-" : "#review-") + key);
+      if (opened === false) throw new Error();
+      if (!frame && opened && typeof opened === "object") {
+        // 点原生窗格的关闭按钮可能只隐藏页面，收回本次会话并解锁侧栏。
+        pane = opened;
+        watch = root.setInterval(function () {
+          try { if (pane.Visible !== false) return; } catch (ignore) {}
+          stop(null, "窗口已关闭，未送回的修改已放弃。");
+        }, 500);
+      }
     } catch (e) { stop(null, "无法打开核对窗口，请用独立浮窗。"); }
     return function () {
       if (closed) return;
@@ -160,10 +172,8 @@
     };
     var url = root.location.href.split(/[?#]/)[0].replace(/[^/]*$/, targetPage + "#handoff-" + key);
     try {
-      if (host && typeof host.ShowDialog === "function") {
-        var w = Math.min(1120, Math.max(880, (root.screen && root.screen.availWidth ? root.screen.availWidth - 48 : 1080)));
-        var h = Math.min(760, Math.max(600, (root.screen && root.screen.availHeight ? root.screen.availHeight - 64 : 720)));
-        if (host.ShowDialog(url, "表格助手", w, h, false, true) === false) throw new Error();
+      if (host) {
+        if (!root.TableFloating.open(host, url, targetPage === "clean.html" ? "数据清洗" : "双向名单核对", 1120, 760)) throw new Error();
       } else if (!root.open(url, "_blank")) {
         throw new Error();
       }
@@ -206,6 +216,9 @@
     if (isWorkflowChild()) {
       root.parent.postMessage({ type: "workflow-dirty", step: stepName }, "*");
     }
+  }
+  if (root.document && root.document.body && isWorkflowChild()) {
+    root.document.body.classList.add("workflow-child");
   }
   root.TableBridge = {
     asText: asText, nameText: nameText, launch: launch, receive: receive,

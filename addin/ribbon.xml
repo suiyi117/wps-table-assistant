@@ -6,31 +6,32 @@
         <group id="staTools" label="核心工具">
           <button id="staNames" label="名称标准化" size="large"
             getImage="ribbon.GetImage" onAction="ribbon.OnNames"
-            screentip="把简称、错字或通知里的名称统一为标准全称"
-            supertip="选取标准全称列和待整理列，也可以粘贴整段通知。核对确认后复制标准全称列。"/>
+            screentip="把简称、错字统一成标准全称"
+            supertip="适合整理单位名称，或把整段通知里的简称换成标准全称。左边放标准名称表，右边放待整理内容，核对后复制结果列，单次最多 10,000 行。"/>
           <button id="staMatch" label="跨表匹配" size="large"
             getImage="ribbon.GetImage" onAction="ribbon.OnMatch"
-            screentip="按姓名和单位从另一张表匹配目标列"
-            supertip="选取待查名单和来源名单，按姓名和单位提取职务等列，标出重名、缺项和未找到记录。"/>
+            screentip="按姓名和单位从另一张表取信息"
+            supertip="适合根据姓名和单位，从来源表查找职务等列（可追加多列）。重名、缺项和没找到的记录会单独标出，不会自动乱填。"/>
         </group>
         <group id="staSuite" label="名单整理">
           <button id="staMerge" label="表格汇总" size="large"
             getImage="ribbon.GetImage" onAction="ribbon.OnMerge"
-            screentip="合并统一模板、调换列序或异构上报表格"
-            supertip="逐表检查表头与列映射，保留来源文件、工作表与原行号，不修改原工作簿。"/>
+            screentip="把多张上报表合成一张总表"
+            supertip="可处理模板相同、列顺序不同或表头不同的表格。每行保留来源文件、工作表和原行号，不修改原工作簿。"/>
           <button id="staClean" label="数据清洗" size="large"
             getImage="ribbon.GetImage" onAction="ribbon.OnClean"
-            screentip="按列清洗姓名空格、单位、日期和电话"
-            supertip="逐项预览原值与建议值，歧义值保留原文并提示，可单独排除某一行。"/>
+            screentip="统一姓名、单位、日期和电话格式"
+            supertip="按列选择处理方式，先预览原值和建议值。拿不准的值保留原文并提示，可以单独排除某一行。"/>
           <button id="staReconcile" label="双向核对" size="large"
             getImage="ribbon.GetImage" onAction="ribbon.OnReconcile"
-            screentip="对比应报名单与实报名单，找出漏报、新增与变化"
-            supertip="自由选择身份字段与比较字段，区分缺项、重复、未报名、新增待确认和字段变化。"/>
+            screentip="对比应报和实报名单，找漏报、新增与变化"
+            supertip="先选靠什么认出同一个人（如姓名 + 单位），再选要比较的信息。区分缺项、重复、未报名、新增待确认和信息变化。"/>
         </group>
         <group id="staHelp" label="帮助">
           <button id="staPanel" label="工作台" size="normal"
             getImage="ribbon.GetImage" onAction="ribbon.OnPanel"
-            screentip="显示或隐藏表格助手工作台"/>
+            screentip="显示或隐藏表格助手工作台"
+            supertip="集中选择全部工具、检查当前选区并查看使用指南或只读说明。"/>
           <button id="staInspect" label="检查选区" size="normal"
             getImage="ribbon.GetImage" onAction="ribbon.OnInspect"
             screentip="检查当前选区大小与适用工具"
@@ -38,10 +39,12 @@
           <separator id="staSepHelp"/>
           <button id="staGuide" label="使用指南" size="normal"
             getImage="ribbon.GetImage" onAction="ribbon.OnGuide"
-            screentip="查看操作步骤和快捷键"/>
+            screentip="查看三步上手和快捷键"
+            supertip="查看选择数据、读取核对、复制结果三个步骤，以及常用键盘快捷键。"/>
           <button id="staVersion" label="关于 开发版" size="normal"
             getImage="ribbon.GetImage" onAction="ribbon.OnBoundary"
-            screentip="查看表格助手版本与只读说明"/>
+            screentip="查看表格助手版本与只读说明"
+            supertip="查看当前加载项版本，以及只读、不上传和内存处理边界说明。"/>
         </group>
       </tab>
     </tabs>

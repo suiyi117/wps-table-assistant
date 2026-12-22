@@ -1,16 +1,76 @@
 html, body { height: 100%; overflow: hidden; }
+body { background: var(--canvas); }
 .shell { display: flex; flex-direction: column; height: 100vh; }
-header { flex-shrink: 0; min-height: 56px; padding: 6px 18px; }
-.stepNav { display: flex; align-items: center; gap: 6px; }
-.stepNav button { border: 0; background: transparent; padding: 8px 10px; font-size: 13px; color: var(--muted); }
-.stepNav .arrow { color: var(--rule); font-size: 13px; }
+header {
+  position: static;
+  flex-shrink: 0;
+  min-height: 60px;
+  padding: 8px 16px;
+  gap: 10px 14px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+  box-shadow: var(--shadow-xs);
+  z-index: 2;
+}
+header .brand { flex: 1 1 auto; }
+header h1 { font-size: 19px; }
+header .modeBadge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.stepNav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--wash);
+  order: 2;
+}
+.stepNav button {
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 6px 13px;
+  font-size: 13px;
+  color: var(--muted);
+  border-radius: 999px;
+  min-height: 30px;
+  font-weight: 500;
+}
+.stepNav button:hover:enabled { background: rgba(255, 255, 255, .75); color: var(--green); }
+.stepNav button[aria-selected=true] {
+  background-color: var(--green);
+  border-color: var(--green-strong);
+  color: #fff;
+  font-weight: 650;
+  box-shadow: 0 2px 5px rgba(12, 61, 52, .18);
+}
+.stepNav .arrow { color: #9fb0a8; font-size: 12px; }
+.headerActions { order: 3; gap: 5px; }
+.headerActions button { padding: 6px 10px; font-size: 12.5px; }
 .staleBanner {
   flex-shrink: 0;
-  padding: 8px 18px;
-  background: #fdf6ec;
-  border-bottom: 1px solid #e7c598;
+  padding: 9px 18px;
+  background: var(--amber-soft);
+  border-bottom: 1px solid var(--amber-line);
+  border-left: 4px solid var(--amber);
   color: var(--amber);
   font-size: 13px;
+  line-height: 1.55;
 }
 .frames { flex: 1; position: relative; min-height: 0; }
-.frames iframe { width: 100%; height: 100%; border: 0; display: block; background: var(--wash); }
+.frames iframe { width: 100%; height: 100%; border: 0; display: block; background: var(--canvas); }
+@media (max-width: 1020px) {
+  header .modeBadge { display: none; }
+}
+@media (max-width: 760px) {
+  .stepNav { order: 4; width: 100%; border-radius: 12px; }
+  .stepNav button { flex: 1; border-radius: 9px; }
+  .headerActions { margin-left: auto; }
+}
+@media (max-width: 560px) {
+  header { padding: 6px 8px; gap: 5px; }
+  .headerActions button { padding: 5px; font-size: 12px; }
+  .headerActions { width: 100%; justify-content: flex-end; }
+  .stepNav { width: 100%; justify-content: space-between; }
+  .stepNav button { padding-inline: 4px; font-size: 12px; white-space: normal; }
+  .stepNav .arrow { display: none; }
+}

@@ -7,7 +7,7 @@
   var expSchema = { width: 0, titles: [], rows: [] };
   var actSchema = { width: 0, titles: [], rows: [] };
   var lastResult = null, visible = [], filterMode = "all";
-  var page = 0, pageSize = 100, copyToken = 0, upstreamUnprocessed = 0;
+  var page = 0, pageSize = 100, copyToken = 0, upstreamUnprocessed = 0, dupButton = null;
 
   if (host) {
     get("pickExp").hidden = false;
@@ -26,6 +26,8 @@
     visible = [];
     page = 0;
     clearCopy();
+    if (dupButton) dupButton.setAttribute("aria-expanded", "false");
+    dupButton = null;
     get("dupDetail").hidden = true;
     get("resultSection").hidden = true;
     get("message").textContent = "";
@@ -103,6 +105,15 @@
     function renderList(containerId, list, isKey) {
       var box = get(containerId);
       box.textContent = "";
+      var head = document.createElement("div");
+      head.className = "pairRow pairHeaderRow";
+      head.setAttribute("aria-hidden", "true");
+      ["字段名", "应报名单列", "实报名单列", ""].forEach(function (text) {
+        var span = document.createElement("span");
+        span.textContent = text;
+        head.appendChild(span);
+      });
+      box.appendChild(head);
       list.forEach(function (pair, idx) {
         var row = document.createElement("div");
         row.className = "pairRow";
@@ -172,7 +183,10 @@
     return "st-warn";
   }
 
-  function showDupDetail(rec) {
+  function showDupDetail(rec, source) {
+    if (dupButton) dupButton.setAttribute("aria-expanded", "false");
+    dupButton = source || null;
+    if (dupButton) dupButton.setAttribute("aria-expanded", "true");
     get("dupTitle").textContent = "重复来源明细：" + rec.keys.join(" / ") + "（" + rec.status + "）";
     var head = get("dupHead");
     head.textContent = "";
@@ -206,9 +220,14 @@
       tr.insertCell(-1).textContent = String(start + idx + 1);
       rec.keys.forEach(function (k) { tr.insertCell(-1).textContent = k; });
       var stCell = tr.insertCell(-1);
-      stCell.textContent = rec.status;
       stCell.className = statusClass(rec.group);
-      tr.insertCell(-1).textContent = rec.position;
+      var st = document.createElement("span");
+      st.className = "statusPill " + statusClass(rec.group);
+      st.textContent = rec.status;
+      stCell.appendChild(st);
+      var posCell = tr.insertCell(-1);
+      posCell.textContent = rec.position;
+      posCell.className = "posCell";
       var detCell = tr.insertCell(-1);
       detCell.textContent = rec.detail;
       if (rec.group === "重复复核") {
@@ -216,10 +235,19 @@
         btn.type = "button";
         btn.className = "candidateLink";
         btn.textContent = "展开全部来源";
-        btn.onclick = function () { showDupDetail(rec); };
+        btn.setAttribute("aria-expanded", "false");
+        btn.setAttribute("aria-controls", "dupDetail");
+        btn.onclick = function () { showDupDetail(rec, btn); };
         detCell.appendChild(btn);
       }
     });
+    if (!visible.length) {
+      var empty = body.insertRow(-1);
+      var cell = empty.insertCell(-1);
+      cell.colSpan = 4 + lastResult.keyNames.length;
+      cell.className = "emptyCell";
+      cell.textContent = "当前筛选下没有记录，可切换其他状态查看。";
+    }
     var paged = visible.length > pageSize;
     get("resPages").hidden = !paged;
     if (paged) {
@@ -337,6 +365,17 @@
     } catch (e) { fallback(); }
   };
 
+  document.onkeydown = function (event) {
+    if (event.key === "Escape" && !get("dupDetail").hidden) {
+      event.preventDefault();
+      get("closeDup").onclick();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      runPreview();
+    }
+  };
   get("expInput").oninput = function () { refreshInputs(true); };
   get("actInput").oninput = function () { refreshInputs(true); };
   get("expHeader").onchange = function () { refreshInputs(true); };
@@ -354,7 +393,14 @@
   };
   get("aliasKeySelect").onchange = invalidate;
   get("preview").onclick = runPreview;
-  get("closeDup").onclick = function () { get("dupDetail").hidden = true; };
+  get("closeDup").onclick = function () {
+    get("dupDetail").hidden = true;
+    if (dupButton) {
+      dupButton.setAttribute("aria-expanded", "false");
+      dupButton.focus();
+      dupButton = null;
+    }
+  };
   get("prevPage").onclick = function () { if (page > 0) { page--; renderPage(); } };
   get("nextPage").onclick = function () {
     if ((page + 1) * pageSize < visible.length) { page++; renderPage(); }

@@ -86,8 +86,10 @@
         select.add(new Option(opt[1], opt[0]));
       });
       select.value = colRules[idx] || "none";
+      item.setAttribute("data-rule", select.value);
       select.onchange = function () {
         colRules[idx] = select.value;
+        item.setAttribute("data-rule", select.value);
         invalidate();
       };
       item.appendChild(label);
@@ -205,6 +207,7 @@
     invalidate();
     if (!parsedRows.length) {
       setError("请先输入或读取至少一行数据。");
+      get("rawInput").focus();
       return;
     }
     try {
@@ -301,6 +304,13 @@
     get("standards").value = "云城市人民政府办公室\n青川市教育局";
     refreshSchema(true);
     runPreview();
+  };
+
+  document.onkeydown = function (event) {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      runPreview();
+    }
   };
 
   get("clear").onclick = function () {

@@ -25,6 +25,7 @@
         ActiveWorkbook: { Name: "模拟汇总.xlsx", Worksheets: { Count: 1, Item: function (i) { return sheets[i - 1]; } } }
       }
     };
+    check(!!doc.querySelector(".tablesEmpty"), true, "未导入表格时显示空状态引导");
     get(doc, "demo").click();
     check(get(doc, "incompleteBanner").hidden, false, "丙单位缺必需列时应显示不完整提示");
     check(get(doc, "mergedBody").rows.length, 3, "未映射丙单位前先纳入甲乙 3 行");
@@ -53,6 +54,16 @@
     optBtn.click();
     get(doc, "preview").click();
     check(get(doc, "mergedBody").rows.length, 6, "确认留空后纳入第 6 行");
+    var toggle = doc.querySelector(".tableItem .tableToggle");
+    check(toggle.textContent, "收起详情", "表格卡片提供收起详情");
+    toggle.click();
+    check(doc.querySelector(".tableItem .tableToggle").textContent, "展开详情", "收起后按钮切换为展开");
+    doc.querySelector(".tableItem .tableToggle").click();
+    check(doc.querySelector(".tableItem .tableToggle").textContent, "收起详情", "展开后按钮恢复");
+    var drop = new Event("drop", { bubbles: true, cancelable: true });
+    Object.defineProperty(drop, "dataTransfer", { value: { files: [], getData: function () { return "姓名\t单位\n测试\t甲局"; } } });
+    get(doc, "importCard").dispatchEvent(drop);
+    check(get(doc, "pasteText").value, "姓名\t单位\n测试\t甲局", "拖入纯文字填入粘贴框");
     done(true);
   }
 
@@ -74,6 +85,13 @@
     check(get(doc, "cleanBody").rows[0].cells[0].textContent, "张　桐", "排除后恢复原文");
     get(doc, "copyClean").click();
     check(get(doc, "manual").value.indexOf("张　桐\t青川市教育局") >= 0, true, "复制仅应用未排除建议");
+    get(doc, "rawInput").value = "姓名\t单位\n张　桐\t青川教局";
+    get(doc, "rawInput").oninput();
+    get(doc, "aliases").value = "青川市教育局\t青川教局";
+    get(doc, "aliases").oninput();
+    check(get(doc, "resultSection").hidden, true, "修改输入后隐藏旧清洗结果");
+    doc.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true, cancelable: true }));
+    check(get(doc, "resultSection").hidden, false, "Ctrl+Enter 触发清洗预览");
     // 冲突别名拦截
     get(doc, "aliases").value = "青川市教育局\t青川教局\n白榆市教育局\t青川教局";
     get(doc, "aliases").oninput();
@@ -86,6 +104,8 @@
     var doc = document;
     try { Object.defineProperty(navigator, "clipboard", { value: null, configurable: true }); } catch (ignore) {}
     get(doc, "demoRoster").click();
+    check(doc.querySelectorAll(".pairHeaderRow").length, 2, "身份与比较字段均显示列映射表头");
+    check(doc.querySelector(".pairHeaderRow").textContent.indexOf("应报名单列") >= 0, true, "映射表头标注应报列");
     check(get(doc, "resBody").rows.length, 6, "报名核对示例共 6 项");
     get(doc, "fUnreg").click();
     check(get(doc, "resBody").rows.length, 1, "筛选未报名仅周岚 1 条");
@@ -120,6 +140,9 @@
     check(get(doc, "resBody").rows.length, 100, "每页显示 100 行");
     get(doc, "copy").click();
     check(get(doc, "manual").value.split("\n").length, 1001, "复制输出全部 1000 行及表头");
+    get(doc, "fUnreg").click();
+    check(get(doc, "resBody").rows.length, 1, "无结果筛选显示占位行");
+    check(get(doc, "resBody").rows[0].textContent.indexOf("没有记录") >= 0, true, "无结果提示明确");
     done(true);
   }
 
@@ -178,6 +201,7 @@
           setTimeout(function () {
             try {
               var mDoc = fMerge.contentDocument;
+              check(mDoc.body.classList.contains("workflow-child"), true, "流程内子页面隐藏重复标题栏");
               var cards = mDoc.querySelectorAll(".tableItem");
               check(cards.length, 3, "工作流步骤1载入3张表");
               var sels = cards[2].querySelectorAll("select[data-col-id]");

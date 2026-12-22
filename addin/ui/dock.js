@@ -7,7 +7,7 @@
   var review, entries, actions = 0, mode = "all", expanded = -1;
   var manual = get("manual"), status = get("status");
   var origins = {}, editor = "", pins = {}, sourceMenus = {};
-  var floating = root.location.search === "?floating";
+  var floating = /[?&]floating(&|$)/.test(root.location.search);
   get("standalone").hidden = floating;
   if (floating) document.querySelector("footer small").textContent = "本地只读 · 关闭浮窗后清空";
   document.body.classList.toggle("floating", floating);
@@ -19,12 +19,12 @@
     var next = host && get("guide").checked && missing;
     get("pickFirst").classList.toggle("suggested", next === "first");
     get("pickSecond").classList.toggle("suggested", next === "second");
-    var tip = names ? "每次一列，不含表头。右栏可粘贴通知。" : "按姓名和单位匹配职务等提取列。待查至少两列，来源至少三列。";
+    var tip = names ? "左侧放标准名称表，右侧放待匹配名单或通知，先填哪一栏都可以。每次一列，不含表头。" : "左侧放待查名单（至少姓名、单位两列），右侧放来源名单（至少三列，含要提取的职务等）。";
     if (next && get(next + "Label").textContent) {
       tip = "在" + (pins[next] ? "固定窗口" : "当前窗口") + "选中" + get(next + "Label").textContent +
         (names ? "（单列，不含表头）" : next === "first" ? "（至少两列）" : "（至少三列）") + "，再点「读取选区」。";
     } else if (!missing) {
-      tip = names ? "按名称匹配，两栏无需逐行对齐。" : "下一步选出姓名、单位和提取列（如职务）。";
+      tip = names ? "两栏都准备好了。点下方「查找全称」，两栏无需逐行对齐。" : "两栏都准备好了。点「选列并核对」，再选择姓名、单位和要提取的列（如职务）。";
     }
     get("tip").textContent = tip;
   }
@@ -263,8 +263,8 @@
     };
     update(id);
   }
-  bind("first", names ? "标准名称库" : "待查名单", names ? "每行一个全称" : "粘贴姓名、单位", 2);
-  bind("second", names ? "待匹配名称" : "来源名单", names ? "输入简称或粘贴通知" : "姓名、单位、职务等", 3);
+  bind("first", names ? "标准名称库" : "待查名单", names ? "每行粘贴一个全称" : "粘贴姓名、单位", 2);
+  bind("second", names ? "待匹配名称" : "来源名单", names ? "输入简称或粘贴通知" : "姓名、单位和提取列", 3);
 
   get("swap").onclick = function () {
     var first = fields.first.text, origin = origins.first;
@@ -483,9 +483,7 @@
     }
     var url = root.location.href.split(/[?#]/)[0].replace(/[^/]*$/, path);
     if (!host) return !!root.open(url, "_blank");
-    var width = Math.min(names ? 1080 : 980, Math.max(840, root.screen.availWidth - 48));
-    var height = Math.min(700, Math.max(580, root.screen.availHeight - 64));
-    return host.ShowDialog(url, title, width, height, false, true);
+    return root.TableFloating.open(host, url, title, names ? 1080 : 980, 700);
   }
   function busy(value) {
     get("prepare").disabled = value;

@@ -4,22 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>名称标准化 · 表格助手</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="names.css">
+<link rel="stylesheet" href="dialog.css">
 </head>
 <body>
 <main>
 <header>
   <div class="brand">
-    <svg class="logo" width="28" height="28" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
-      <path d="M1 3h10v6H1zm0 8h10v6H1zm0 8h10v6H1zM13 3h14v6H13zm0 8h9v6h-9z"/>
-      <path d="m15 22 4 3 7-9" fill="none" stroke="currentColor" stroke-width="3"/>
+    <svg class="logo" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+      <rect x="1" y="1" width="26" height="26" rx="7.5" fill="currentColor"/>
+      <path d="M7 8.5h6.5M7 14h5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      <path d="M7 19.5h3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+      <path d="m13.5 18.6 2.7 2.7 4.8-6.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
     <h1>名称标准化</h1>
     <span id="mode"></span>
   </div>
   <nav id="stepper" aria-label="处理步骤">
-    <button type="button" id="stepSetup" class="step active" data-step="setup"><span class="stepNum">01</span><span>导入</span></button>
+    <button type="button" id="stepSetup" class="step active" data-step="setup" aria-current="step"><span class="stepNum">01</span><span>导入</span></button>
     <button type="button" id="stepWork" class="step" data-step="work" disabled><span class="stepNum">02</span><span>核对</span></button>
     <button type="button" id="stepResult" class="step" data-step="result" disabled><span class="stepNum">03</span><span>预览</span></button>
   </nav>
@@ -28,7 +32,7 @@
     <button type="button" class="link" id="demo">名单示例</button>
     <button type="button" class="link" id="noticeDemo">通知示例</button>
     <span class="divider" aria-hidden="true"></span>
-    <button type="button" id="clear" class="link danger">全部清空</button>
+    <button type="button" id="clear" class="link danger" title="清空两栏输入与核对记录（不可撤销）">全部清空</button>
   </div>
 </header>
 <div id="notice" role="status" hidden></div>
@@ -40,11 +44,11 @@
         <label for="standards">标准名称库</label>
         <button type="button" id="pickStandards" class="right soft" hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M6.5 2.5v11M2.5 6.5h11"/></svg>读取选区</button>
       </div>
-      <p class="cardDesc">粘贴一列标准全称，每行一个，不含表头。</p>
+      <p class="cardDesc">粘贴一列标准全称，每行一个，不含表头。也可以在表格里选中后点「读取选区」。</p>
       <textarea id="standards" spellcheck="false" placeholder="例如　青河中路社区&#10;　　　青河西路社区&#10;　　　云城市人民政府办公室"></textarea>
       <div class="entryFoot">
         <small id="standardsInfo" class="metaInfo"></small>
-        <button type="button" class="link danger right" id="clearStandards">清空此栏</button>
+        <button type="button" class="link danger right" id="clearStandards" title="清空标准名称库（不可撤销）">清空此栏</button>
       </div>
     </article>
     <article class="card" id="inputsCard">
@@ -53,11 +57,11 @@
         <label for="inputs">待匹配名称</label>
         <button type="button" id="pickInputs" class="right soft" hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M6.5 2.5v11M2.5 6.5h11"/></svg>读取选区</button>
       </div>
-      <p class="cardDesc">逐行输入简称，也可以粘贴整段通知。</p>
+      <p class="cardDesc">粘贴要整理的简称名单，或直接粘贴整段通知（会自动识别其中的名称）。</p>
       <textarea id="inputs" spellcheck="false" placeholder="例如　青中&#10;　　　青西社区&#10;　　　市府办"></textarea>
       <div class="entryFoot">
         <small id="inputsInfo" class="metaInfo"></small>
-        <button type="button" class="link danger right" id="clearInputs">清空此栏</button>
+        <button type="button" class="link danger right" id="clearInputs" title="清空待匹配名称（不可撤销）">清空此栏</button>
       </div>
     </article>
   </div>
@@ -66,14 +70,14 @@
       <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 7.2v3.6M8 4.8h.01"/></svg>
       <small id="hint"></small>
     </div>
-    <button type="button" id="start" class="primary">查找全称</button>
+    <button type="button" id="start" class="primary" title="查找全称（Ctrl / ⌘ + Enter）" aria-keyshortcuts="Control+Enter Meta+Enter">查找全称</button>
   </div>
 </section>
 <section id="extraction" hidden>
   <div class="resultHead">
     <div>
       <h2>核对提取的名称</h2>
-      <p class="subDesc">高亮位置为自动识别的单位片段，请在右侧核对或修订后再查找全称。</p>
+      <p class="subDesc">左侧黄色高亮是自动识别出的名称。右侧可修改、补漏或删除，确认无误后再查找全称。</p>
     </div>
     <button type="button" class="right" id="editText">返回原文</button>
   </div>
@@ -90,7 +94,7 @@
         <label for="draft">提取清单</label>
         <small id="draftCount" class="metaInfo"></small>
       </div>
-      <small class="paneTip">每行一个名称，可直接修改、补录漏项或删除无关文字。</small>
+      <small class="paneTip">每行一个名称。识别不准的地方可以直接改，也可以补上漏掉的或删掉多余的。</small>
       <textarea id="draft" spellcheck="false"></textarea>
     </div>
   </div>
@@ -100,12 +104,12 @@
   </div>
 </section>
 <section id="work" hidden>
-  <div id="progressBar" aria-hidden="true"><div id="progressFill"></div></div>
+  <div id="progressBar" role="progressbar" aria-label="核对进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progressFill"></div></div>
   <div class="bar workBar">
     <div id="filters" role="group" aria-label="按状态筛选"><button type="button" id="all">全部</button><button type="button" id="todo">待核对</button><button type="button" id="missing">未找到</button><button type="button" id="done">已处理</button></div>
     <div class="searchWrap">
       <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
-      <input type="search" id="tableSearch" placeholder="搜索列表名称…" aria-label="筛选当前列表">
+      <input type="search" id="tableSearch" placeholder="搜索原名称或候选全称…" aria-label="搜索当前核对列表" autocomplete="off">
     </div>
     <button type="button" id="confirmUnique" class="right soft" title="一次确认所有仅有 1 个常规候选的未处理行；跳过多个候选、同音待核和未找到，支持一键撤销">一键确认唯一项</button>
     <button type="button" class="link" id="undo" title="撤销上一步操作（Ctrl+Z / ⌘Z）">↶ 撤销</button>
@@ -135,7 +139,7 @@
   <div role="status" id="copyStatus"></div>
   <textarea hidden id="manual" readonly aria-label="手动复制结果"></textarea>
   <div class="table"><table><thead><tr><th id="number">行号</th><th>原名称</th><th>匹配结果</th><th>处理状态</th></tr></thead><tbody id="body"></tbody></table></div>
-  <p class="copyHint">仅复制「匹配结果」一列，保留原始行序和空行，不含表头。</p>
+  <p class="copyHint">复制后粘贴到表格的空白列即可。只会复制「匹配结果」这一列，保留原来的行序和空行，不含表头。按 <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd> 可重新查找。</p>
 </section>
 </main>
 <div id="overlay" hidden>
@@ -146,7 +150,7 @@
     </div>
     <div class="pickerBody">
       <div class="pickerSection">
-        <label for="custom">手动填写全称</label>
+        <label for="custom">标准表里没有？手动填写全称</label>
         <div class="inlineGroup">
           <input id="custom" placeholder="标准表里没有？在这里输入全称">
           <button type="button" id="apply" class="primary">使用此名称</button>
@@ -168,6 +172,7 @@
     </div>
   </section>
 </div>
+<script src="../js/floating.js"></script>
 <script src="../js/input.js"></script>
 <script src="../js/pinyin.js"></script>
 <script src="../js/names.js"></script>

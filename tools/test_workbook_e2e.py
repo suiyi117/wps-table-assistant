@@ -478,7 +478,7 @@ def main():
     }
 
     modules = (
-        "ui/names.html", "ui/bridge.js", "ui/base.css", "ui/names.css", "ui/names.js",
+        "ui/names.html", "js/floating.js", "ui/dialog.css", "ui/bridge.js", "ui/base.css", "ui/names.css", "ui/names.js",
         "ui/match.html", "ui/match.css", "ui/match.js",
         "js/input.js", "js/match.js", "js/names.js", "js/pinyin.js", "js/samples.js",
     )

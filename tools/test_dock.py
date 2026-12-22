@@ -15,22 +15,27 @@ def main():
         base = Path(folder)
         for part in ("ui", "js"):
             shutil.copytree(ROOT / "addin" / part, base / part)
-        shutil.copyfile(ROOT / "tools/test_sidebar.html", base / "ui/sidebar.html")
-        for name in ("dock", "panel"):
+        for name in ("dock", "panel", "merge", "clean", "reconcile", "match", "names"):
             page = base / ("ui/" + name + ".html")
             page.write_text(page.read_text().replace("<body>", "<body><script>window.wps = {};</script>"))
-        # 使用真实 iframe 视口触发媒体查询，再注入跨窗口测试脚本。
-        report = subprocess.run([
-            CHROME, "--headless", "--no-first-run", "--disable-background-networking",
-            "--allow-file-access-from-files", "--enable-logging=stderr", "--virtual-time-budget=4000", "--dump-dom",
-            "--user-data-dir=" + str(base / "profile-sidebar"), (base / "ui/sidebar.html").as_uri()
-        ], capture_output=True, text=True, timeout=30)
-        result = next((line.split("SIDEBAR_TEST ", 1)[1].split("<")[0]
-                       for line in report.stdout.splitlines() if "<title>SIDEBAR_TEST " in line), "")
-        if not result.startswith("通过"):
-            raise SystemExit("侧栏尺寸检查失败 " + (result or "浏览器未返回结果"))
-        print("sidebar", result, flush=True)
+        for name in ("floating", "sidebar"):
+            page = base / ("ui/" + name + ".html")
+            shutil.copyfile(ROOT / ("tools/test_" + name + ".html"), page)
+            html = subprocess.check_output([
+                CHROME, "--headless", "--no-first-run", "--disable-background-networking",
+                "--allow-file-access-from-files", "--log-level=3", "--virtual-time-budget=4000", "--dump-dom",
+                "--user-data-dir=" + str(base / ("profile-" + name)), page.as_uri()
+            ], text=True, timeout=30)
+            title = html.partition("<title>")[2].partition("</title>")[0]
+            if not title.startswith(name.upper() + "_TEST 通过"):
+                raise SystemExit("窗口布局检查失败 " + title)
+            print(title, flush=True)
+        for name in ("names", "match"):
+            shutil.copyfile(ROOT / ("addin/ui/" + name + ".html"), base / ("ui/" + name + ".html"))
         shutil.copyfile(ROOT / "addin/ui/dock.html", base / "ui/dock.html")
+        dock_page = base / "ui/dock.html"
+        dock_page.write_text(dock_page.read_text(encoding="utf-8").replace(
+            "<body>", "<body><script>window.wps = window.wps || {};</script>"), encoding="utf-8")
         shutil.copyfile(ROOT / "tools/test_dock.js", base / "ui/test.js")
         for name in ("dock", "names", "match"):
             page = base / ("ui/" + name + ".html")
@@ -39,7 +44,7 @@ def main():
                                          '<script src="test.js"></script><script src="../js/input.js">'),
                             encoding="utf-8")
         for tool in ("names", "match", "floating-names", "floating-match"):
-            uri = (base / "ui/dock.html").as_uri() + ("?floating" if "-" in tool else "") + "#" + tool.split("-")[-1]
+            uri = (base / "ui/dock.html").as_uri() + ("?floating&dialog" if "-" in tool else "") + "#" + tool.split("-")[-1]
             # 跨页面通道需要真实事件循环，虚拟时间会在另一个页面启动前跳过握手期限。
             log = base / (tool + ".log")
             with log.open("w") as output, subprocess.Popen([

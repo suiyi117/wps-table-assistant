@@ -240,7 +240,7 @@ eval(read("tools/test_names.js"));
       get Value2() { throw new Error("快检不能读取单元格正文"); } };
   } };
   var panelWindow = { location: { hash: "" }, wps: { Application: panelApp } };
-  new Function("window", "document", read("addin/ui/panel.js"))(panelWindow, {
+  new Function("window", "document", read("addin/js/floating.js") + read("addin/ui/panel.js"))(panelWindow, {
     getElementById: function (id) {
       return controls[id] || (controls[id] = { setAttribute: function () {} });
     }
@@ -261,10 +261,10 @@ eval(read("tools/test_names.js"));
   var dialogs = [];
   var window = { location: { href: "file:///test/index.html?x" },
     wps: { ShowDialog: function (url) { dialogs.push(url); } } };
-  new Function("window", read("addin/js/ribbon.js"))(window);
+  new Function("window", read("addin/js/floating.js") + read("addin/js/ribbon.js"))(window);
   window.ribbon.OnNames();
   window.ribbon.OnMatch();
-  check(dialogs, ["file:///test/ui/dock.html?floating#names", "file:///test/ui/dock.html?floating#match"]);
+  check(dialogs, ["file:///test/ui/dock.html?floating&dialog#names", "file:///test/ui/dock.html?floating&dialog#match"]);
   check(window.ribbon.GetImage({ Id: "staNames" }), "images/names.png");
   check(window.ribbon.GetImage({ Id: "staMatch" }), "images/match.png");
   check(window.ribbon.GetImage({ Id: "staMerge" }), "images/merge.png");
@@ -285,14 +285,14 @@ eval(read("tools/test_names.js"));
   window.ribbon.OnReconcile();
   window.ribbon.OnWorkflow();
   check(dialogs.slice(2), [
-    "file:///test/ui/panel.html",
-    "file:///test/ui/panel.html#guide",
-    "file:///test/ui/panel.html#boundary",
-    "file:///test/ui/panel.html#inspect",
-    "file:///test/ui/merge.html",
-    "file:///test/ui/clean.html",
-    "file:///test/ui/reconcile.html",
-    "file:///test/ui/workflow.html"
+    "file:///test/ui/panel.html?dialog",
+    "file:///test/ui/panel.html?dialog#guide",
+    "file:///test/ui/panel.html?dialog#boundary",
+    "file:///test/ui/panel.html?dialog#inspect",
+    "file:///test/ui/merge.html?dialog",
+    "file:///test/ui/clean.html?dialog",
+    "file:///test/ui/reconcile.html?dialog",
+    "file:///test/ui/workflow.html?dialog"
   ]);
   var createdPanes = [], overlapping = false;
   var paneHost = { navigator: { platform: "MacIntel" }, location: { href: "file:///test/index.html" },
@@ -302,7 +302,7 @@ eval(read("tools/test_names.js"));
       createdPanes.push(p);
       return p;
     } } };
-  new Function("window", read("addin/js/ribbon.js"))(paneHost);
+  new Function("window", read("addin/js/floating.js") + read("addin/js/ribbon.js"))(paneHost);
   paneHost.ribbon.OnPanel();
   check(createdPanes.length, 1);
   check(createdPanes[0].url, "file:///test/ui/panel.html");
@@ -326,6 +326,78 @@ eval(read("tools/test_names.js"));
   paneHost.ribbon.OnMatch();
   paneHost.ribbon.OnNames();
   check(createdPanes[1].Width, 566);
+  paneHost.ribbon.OnClean();
+  check(createdPanes[1].Visible, true);
+  check(createdPanes[3], { url: "file:///test/ui/clean.html", title: "数据清洗",
+    Visible: true, DockPosition: 4, Width: 1100, Height: 740 });
+  var removed = 0, args = [];
+  panelWindow.location.href = "file:///test/ui/panel.html#inspect";
+  panelApp.CreateTaskPane = function () {
+    return { get DockPosition() { return 2; }, set DockPosition(value) {},
+      Delete: function () { removed++; } };
+  };
+  panelWindow.wps.ShowDialog = function () {
+    args.push(Array.prototype.slice.call(arguments));
+  };
+  controls.openMerge.onclick();
+  check(removed, 1);
+  check(args, [["file:///test/ui/merge.html?dialog", "表格汇总", 1120, 740, false, true]]);
+  check(controls.panelNotice.hidden, true);
+  check(reads, 1);
+  function centered(platform, area, url, width, height) {
+    var calls = [], shown = [], deleted = 0;
+    var dialog = { Visible: false,
+      get Delete() { return function () { deleted++; }; } };
+    var host = { EtApplication: function () { return area; },
+      CreateWebDialog: function () {
+        calls.push(Array.prototype.slice.call(arguments));
+        return dialog;
+      } };
+    var testWindow = { navigator: platform ? { platform: platform } : null };
+    new Function("window", read("addin/js/floating.js"))(testWindow);
+    testWindow.TableFloating.open(host, url, "名称标准化", width, height);
+    return { calls: calls, deleted: deleted, visible: dialog.Visible };
+  }
+  var mac = centered("MacIntel", { Left: 100, Top: 50, Width: 1200, Height: 800 },
+    "file:///test/ui/dock.html?floating#names", 1080, 700);
+  check(mac.calls, [["file:///test/ui/dock.html?floating&dialog#names", "名称标准化", 900, 680,
+    false, true, 2, "", 0, true, false, 250, 96]]);
+  check(mac.visible, true);
+  var small = centered("MacIntel", { Left: 0, Top: 0, Width: 800, Height: 600 },
+    "file:///test/ui/panel.html#inspect", 440, 420);
+  check(small.calls[0], ["file:///test/ui/panel.html?dialog#inspect", "名称标准化", 440, 420,
+    false, true, 2, "", 0, true, false, 180, 76]);
+  var win = centered("Win32", { Left: 0, Top: 0, Width: 1920, Height: 1080 },
+    "file:///test/ui/clean.html", 1100, 740);
+  check(win.calls[0], ["file:///test/ui/clean.html?dialog", "名称标准化", 900, 680,
+    false, true, 2, "", 0, true, false, 510, 200]);
+  check(window.TableFloating.dialogUrl("file:///a.html?dialog#x"), "file:///a.html?dialog#x");
+  var hiddenDialog = { get Visible() { return false; }, set Visible(value) {},
+    Delete: function () { hiddenDialog.deleted = true; } };
+  var fallbackHost = { CreateWebDialog: function () { return hiddenDialog; },
+    ShowDialog: function () { fallbackHost.shown = arguments.length; return true; } };
+  check(window.TableFloating.open(fallbackHost, "file:///test/ui/merge.html", "表格汇总", 1120, 740), true);
+  check(hiddenDialog.deleted, true);
+  check(fallbackHost.shown, 6);
+  function sizeOrder(platform) {
+    var log = [], testWindow = { navigator: { platform: platform } };
+    new Function("window", read("addin/js/floating.js"))(testWindow);
+    var host = { Application: { CreateTaskPane: function () {
+      var position, visible;
+      return {
+        set DockPosition(value) { position = value; log.push(value); },
+        get DockPosition() { return position; },
+        set Visible(value) { visible = value; log.push(value); },
+        get Visible() { return visible; },
+        set Width(value) { log.push(value); },
+        set Height(value) { log.push(value); }
+      };
+    } } };
+    testWindow.TableFloating.open(host, "clean.html", "数据清洗", 1100, 740);
+    return log;
+  }
+  check(sizeOrder("MacIntel"), [4, 1100, 740, true]);
+  check(sizeOrder("Win32"), [4, true, 1100, 740]);
   var events = [], fallback = 0;
   var winHost = { navigator: { platform: "Win32" }, location: paneHost.location, wps: {
     CreateTaskPane: function () {
@@ -339,7 +411,7 @@ eval(read("tools/test_names.js"));
     },
     ShowDialog: function () { fallback++; }
   } };
-  new Function("window", read("addin/js/ribbon.js"))(winHost);
+  new Function("window", read("addin/js/floating.js") + read("addin/js/ribbon.js"))(winHost);
   winHost.ribbon.OnNames();
   check(events, [true, 460]);
   winHost.ribbon.OnMatch();
@@ -347,7 +419,7 @@ eval(read("tools/test_names.js"));
   check(fallback, 1);
   window.wps.CreateTaskPane = function () { throw new Error("无侧栏"); };
   window.ribbon.OnMatch();
-  check(dialogs[dialogs.length - 1], "file:///test/ui/dock.html?floating#match");
+  check(dialogs[dialogs.length - 1], "file:///test/ui/dock.html?floating&dialog#match");
 })();
 (function () {
   var text = "参加会议的单位有青中、青西社区、市委办、市府办、建投、城投、云杉建筑公司，请各单位按时参加。";

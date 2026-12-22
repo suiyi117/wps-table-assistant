@@ -18,49 +18,16 @@
     return hash ? base + "#" + hash : base;
   }
 
-  function fitSize(width, height) {
-    var w = width, h = height;
-    try {
-      if (root.screen && root.screen.availWidth > 0) {
-        w = Math.max(Math.min(w, root.screen.availWidth - 48), Math.min(w, 840));
-      }
-      if (root.screen && root.screen.availHeight > 0) {
-        h = Math.max(Math.min(h, root.screen.availHeight - 64), Math.min(h, 580));
-      }
-    } catch (ignore) {}
-    return { width: w, height: h };
-  }
-
   function openPage(page, title, width, height, hash) {
-    var url = pageUrl(page, hash);
-    var size = fitSize(width, height || 720);
+    var url = page === "names" || page === "match" ?
+      pageUrl("dock") + "?floating#" + page : pageUrl(page, hash);
     try {
-      if (root.wps.ShowDialog(url, title, size.width, size.height, false, true) === false) {
-        throw new Error("WPS 未打开窗口");
-      }
+      if (!root.TableFloating.open(root.wps, url, title, width, height)) throw new Error();
     } catch (e) { root.alert("无法打开" + title + "窗口，请检查 WPS 加载项环境。"); }
-  }
-
-  function openTool(page, title, width, height, hash) {
-    var url = page === "panel" ? pageUrl(page, hash) : pageUrl("dock") + "?floating#" + page;
-    var size = fitSize(width, height || 700);
-    try {
-      if (root.wps.ShowDialog(url, title, size.width, size.height, false, true) === false) {
-        throw new Error("WPS 未打开窗口");
-      }
-    } catch (e) { root.alert("无法打开" + title + "窗口，请检查 WPS 加载项环境。"); }
-  }
-
-  function taskPaneHost() {
-    var host = root.wps;
-    if (!host) return null;
-    if (typeof host.CreateTaskPane === "function") return host;
-    if (host.Application && typeof host.Application.CreateTaskPane === "function") return host.Application;
-    return null;
   }
 
   function openPane(page, title, width, height) {
-    var host = taskPaneHost(), pane = panes[page], panel = page === "panel";
+    var host = root.TableFloating.paneHost(root.wps), pane = panes[page], panel = page === "panel";
     var url = panel ? pageUrl("panel") : pageUrl("dock", page);
     if (host) {
       var previous = activePane;
@@ -115,7 +82,7 @@
         } catch (ignore) {}
       }
     }
-    openTool(page, title, width, height);
+    openPage(page, title, width, height);
   }
 
   function getImage(control) {
@@ -133,8 +100,8 @@
     OnReconcile: function () { openPage("reconcile", "双向名单核对", 1120, 740); },
     OnWorkflow: function () { openPage("workflow", "报名全流程", 1160, 760); },
     OnPanel: function () { openPane("panel", "工作台", 420, 660); },
-    OnInspect: function () { openTool("panel", "检查选区", 440, 420, "inspect"); },
-    OnGuide: function () { openTool("panel", "表格助手 · 使用指南", 440, 620, "guide"); },
-    OnBoundary: function () { openTool("panel", "关于表格助手", 440, 620, "boundary"); }
+    OnInspect: function () { openPage("panel", "检查选区", 440, 420, "inspect"); },
+    OnGuide: function () { openPage("panel", "表格助手 · 使用指南", 440, 620, "guide"); },
+    OnBoundary: function () { openPage("panel", "关于表格助手", 440, 620, "boundary"); }
   };
 })(window);

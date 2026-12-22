@@ -21,6 +21,7 @@
     ["merge", "clean", "reconcile"].forEach(function (key) {
       frames[key].hidden = key !== step;
       tabs[key].setAttribute("aria-selected", String(key === step));
+      tabs[key].setAttribute("tabindex", key === step ? "0" : "-1");
     });
   }
 
@@ -38,8 +39,16 @@
     box.textContent = text;
   }
 
-  ["merge", "clean", "reconcile"].forEach(function (step) {
+  ["merge", "clean", "reconcile"].forEach(function (step, index) {
     tabs[step].onclick = function () { showStep(step); };
+    tabs[step].onkeydown = function (event) {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      var order = ["merge", "clean", "reconcile"];
+      var next = order[(index + (event.key === "ArrowRight" ? 1 : order.length - 1)) % order.length];
+      showStep(next);
+      tabs[next].focus();
+    };
   });
 
   root.addEventListener("message", function (event) {
@@ -83,6 +92,7 @@
   };
 
   get("clearAll").onclick = function () {
+    if (!root.confirm("清空三个步骤的全部输入与结果？此操作不可撤销。")) return;
     handedOff.clean = false;
     handedOff.reconcile = false;
     setStale("");

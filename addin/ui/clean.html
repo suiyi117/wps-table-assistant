@@ -4,16 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>数据清洗 · 表格助手</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="clean.css">
+<link rel="stylesheet" href="dialog.css">
 </head>
 <body>
 <main>
 <header>
   <div class="brand">
-    <svg class="logo" width="28" height="28" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
-      <path d="M1 3h10v6H1zm0 8h10v6H1zm0 8h10v6H1zM13 3h14v6H13zm0 8h9v6h-9z"/>
-      <path d="m15 22 4 3 7-9" fill="none" stroke="currentColor" stroke-width="3"/>
+    <svg class="logo" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+      <rect x="1" y="1" width="26" height="26" rx="7.5" fill="currentColor"/>
+      <path d="M7 8.5h6.5M7 14h5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      <path d="M7 19.5h3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+      <path d="m13.5 18.6 2.7 2.7 4.8-6.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
     <h1>数据清洗</h1>
     <span class="modeBadge">本地处理 · 只读预览</span>
@@ -21,52 +25,53 @@
   <div class="headerActions">
     <button type="button" id="demo" class="link">载入四类字段示例</button>
     <span class="divider" aria-hidden="true"></span>
-    <button type="button" id="clear" class="link danger">清空</button>
+    <button type="button" id="clear" class="link danger" title="清空原始数据、参考表与清洗结果（不可撤销）">清空</button>
   </div>
 </header>
 <div class="content">
-  <p class="intro">按列选择清洗规则（姓名去空格、单位统一、日期统一 YYYY-MM-DD、电话去空格按文本保留），逐项查看原值、建议值与原因。歧义值保留原文并提示，可取消某条规则或排除单行。</p>
+  <p class="intro">统一姓名里的多余空格、单位写法、日期和电话号码格式。先粘贴要清洗的表格，再给每一列选择处理方式，预览确认后复制；拿不准的值会保留原文。</p>
 
   <section class="panelCard">
     <div class="cardHead">
-      <label for="rawInput">1. 原始数据</label>
+      <label for="rawInput"><span class="stepNo">1</span>粘贴要清洗的表格</label>
       <span id="inputMeta" class="metaInfo">尚未输入</span>
       <label class="inlineOpt"><input type="checkbox" id="hasHeader" checked><span>首行为表头</span></label>
       <button type="button" id="pickSelection" class="soft" hidden>读取当前选区</button>
     </div>
     <textarea id="rawInput" placeholder="粘贴制表符分列的表格数据，或在 WPS 中点击「读取当前选区」" spellcheck="false"></textarea>
     <div id="rulesWrap" class="rulesWrap" hidden>
-      <div class="subTitle">按列勾选清洗规则</div>
+      <div class="subTitle">每一列要做什么处理</div>
       <div id="rulesList" class="rulesList"></div>
     </div>
   </section>
 
   <section class="panelCard pairCompact">
+    <div class="pairHeading"><span class="stepNo">2</span>可选：单位对照表与标准全称表 <small>不填也能清洗姓名、日期和电话；内容只在本次使用</small></div>
     <div>
       <div class="cardHead">
-        <label for="aliases">单位对照表（选填）</label>
-        <span class="metaInfo">每行：全称 ⇥ 简称1 ⇥ 简称2</span>
+        <label for="aliases">单位对照表</label>
+        <span class="metaInfo">每行填全称和简称，用制表符分隔（选填）</span>
       </div>
       <textarea id="aliases" placeholder="例如：青川市教育局	青川教局	市教局" spellcheck="false"></textarea>
     </div>
     <div>
       <div class="cardHead">
-        <label for="standards">标准全称库（选填，每行一个）</label>
-        <span class="metaInfo">未命中对照表时给出唯一常规推荐</span>
+        <label for="standards">标准全称库</label>
+        <span class="metaInfo">每行一个全称，用于推荐接近的单位（选填）</span>
       </div>
       <textarea id="standards" placeholder="例如：云城市人民政府办公室" spellcheck="false"></textarea>
     </div>
   </section>
 
   <footer class="actionCard">
-    <button type="button" id="preview" class="primary">预览清洗建议</button>
+    <button type="button" id="preview" class="primary" title="预览清洗建议（Ctrl / ⌘ + Enter）" aria-keyshortcuts="Control+Enter Meta+Enter">预览清洗建议</button>
     <span id="message" role="status"></span>
   </footer>
 
   <section id="resultSection" hidden>
     <div class="panelCard">
       <div class="toolbar">
-        <h2>清洗差异对照</h2>
+        <h2><span class="stepNo">3</span>清洗对照：哪些会改、哪些保留</h2>
         <div id="diffFilters" class="segmented" role="group" aria-label="筛选清洗项">
           <button type="button" id="dfAll" data-mode="all" aria-pressed="true">全部</button>
           <button type="button" id="dfApplied" data-mode="applied" aria-pressed="false">将应用</button>
@@ -95,7 +100,7 @@
 
     <div class="panelCard">
       <div class="toolbar">
-        <h2>清洗后整表预览</h2>
+        <h2><span class="stepNo">4</span>清洗后的表格</h2>
         <span id="tableInfo" class="metaInfo">保留原始数据不变，仅对已确认且未排除项生效</span>
         <div class="toolbarActions">
           <button type="button" id="copyClean" class="soft">复制清洗后表格（含表头）</button>
@@ -120,6 +125,7 @@
   </section>
 </div>
 </main>
+<script src="../js/floating.js"></script>
 <script src="../js/input.js"></script>
 <script src="../js/pinyin.js"></script>
 <script src="../js/names.js"></script>

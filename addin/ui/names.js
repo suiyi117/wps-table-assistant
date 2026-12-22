@@ -24,6 +24,8 @@
     s1.className = "step" + (stage === "setup" || stage === "extraction" ? " active" : " done");
     s2.className = "step" + (stage === "work" ? " active" : stage === "result" ? " done" : "");
     s3.className = "step" + (stage === "result" ? " active" : "");
+    [s1, s2, s3].forEach(function (step) { step.removeAttribute("aria-current"); });
+    (stage === "result" ? s3 : stage === "work" ? s2 : s1).setAttribute("aria-current", "step");
     s2.disabled = !session;
     s3.disabled = !session;
   }
@@ -242,6 +244,15 @@
   get("apply").onclick = function () { custom(selectedRow, get("custom").value.trim()); };
   get("keep").onclick = function () { custom(selectedRow, results[selectedRow].original); };
   get("search").oninput = search;
+  get("search").onkeydown = function (e) {
+    if (e.key === "Enter" && !e.isComposing) {
+      var first = get("list").querySelector("button");
+      if (first) {
+        e.preventDefault();
+        first.click();
+      }
+    }
+  };
   get("cancel").onclick = close;
   get("overlay").onclick = function (e) {
     if (e.target === this) close();
@@ -361,6 +372,11 @@
       var pct = actionable ? Math.round((counts.done / actionable) * 100) : 100;
       fill.style.width = pct + "%";
       fill.className = counts.todo === 0 ? "complete" : "";
+      var progress = get("progressBar");
+      if (progress) {
+        progress.setAttribute("aria-valuenow", String(pct));
+        progress.setAttribute("aria-valuetext", counts.done + " / " + actionable + " 行已处理");
+      }
     }
     var batch = get("confirmUnique");
     batch.disabled = !unique;
@@ -370,10 +386,22 @@
     get("rows").textContent = "";
     visible.slice(page * size, (page + 1) * size).forEach(renderRow);
     if (!visible.length) {
-      var empty = add(add(get("rows"), "tr", ""), "td",
-        rawQuery ? "没有匹配「" + rawQuery + "」的记录" : "当前筛选下没有记录");
+      var empty = add(add(get("rows"), "tr", ""), "td", "");
       empty.colSpan = 5;
       empty.className = "emptyCell";
+      if (rawQuery) {
+        add(empty, "span", "没有匹配「" + rawQuery + "」的记录。");
+        button(empty, "清除搜索", function () {
+          get("tableSearch").value = "";
+          page = 0;
+          render();
+        }, "link emptyAction");
+      } else if (mode !== "all") {
+        add(empty, "span", "当前筛选下没有记录。");
+        button(empty, "查看全部", function () { filter("all"); }, "link emptyAction");
+      } else {
+        add(empty, "span", "没有可核对的记录。");
+      }
     }
     get("undo").disabled = !history.length;
     get("page").textContent = (page + 1) + " / " + pages;
@@ -424,8 +452,9 @@
     updateStepper("result");
     var body = get("body"), left = 0, changed = 0;
     body.textContent = "";
+    var fragment = document.createDocumentFragment();
     results.forEach(function (row, i) {
-      var tr = add(body, "tr", "");
+      var tr = add(fragment, "tr", "");
       if (pending(i)) left++;
       var edited = row.original !== row.value;
       if (edited) changed++;
@@ -436,6 +465,7 @@
       var status = add(add(tr, "td", ""), "span", pending(i) ? "待核对" : label(i));
       status.className = "pill " + (pending(i) ? "warn" : edited ? "good" : "quiet");
     });
+    body.appendChild(fragment);
     body.parentNode.parentNode.scrollTop = 0;
     get("scope").textContent = (extracted ? "通知清单 " : "共 ") + results.length + " 行　·　已调整 " + changed + " 行　·　" +
       (left ? left + " 行待核对，暂留原文" : "全部核对完成");

@@ -1,7 +1,8 @@
 (function (root) {
   "use strict";
   var dock = !!document.getElementById("launch"), names = /names/.test(location.href);
-  var round = 0, frame, count = 0, floating = location.search === "?floating";
+  var round = 0, frame, count = 0, floating = /[?&]floating(&|$)/.test(location.search);
+  var dialog = /[?&]dialog(&|$)/.test(location.search);
   function get(id) { return document.getElementById(id); }
   function click(id) { get(id).click(); }
   function check(ok, label) {
@@ -136,6 +137,14 @@
         check(!get("workspace").hidden, "独立浮窗内核对");
         click("leaveReview");
         check(get("workspace").hidden && !get("prepare").disabled, "关闭内嵌核对");
+        if (dialog) {
+          check(document.body.classList.contains("dialog"), "浮窗对话框样式");
+          var close = document.querySelector("footer .dialogClose"), closed = false;
+          root.close = function () { closed = true; };
+          check(!!close, "浮窗关闭按钮");
+          close.click();
+          check(closed, "浮窗关闭");
+        }
         click("clear");
         console.log("DOCK_TEST 通过 " + count + " 项独立浮窗检查");
         return;
@@ -166,6 +175,23 @@
     root.wps.ShowDialog = function () { return false; };
     click(names ? "resume" : "launch");
     check(!get("prepare").disabled && get("status").textContent.indexOf("独立浮窗") >= 0, "失败降级");
+    var pane, deleted = 0;
+    root.wps.CreateTaskPane = function () {
+      pane = { Delete: function () { deleted++; } };
+      return pane;
+    };
+    click(names ? "resume" : "launch");
+    check(pane.Visible && pane.DockPosition === 4 && get("prepare").disabled, "核对窗格浮动");
+    pane.Visible = false;
+    until(function () { return !get("prepare").disabled; }, function () {
+      check(deleted === 1 && get("status").textContent.indexOf("已关闭") >= 0, "关闭窗格后解锁");
+      click(names ? "resume" : "launch");
+      click("cancel");
+      check(deleted === 2 && !pane.Visible && !get("prepare").disabled, "取消销毁本次窗格");
+      clearAndFinish();
+    });
+  }
+  function clearAndFinish() {
     click("clear");
     check(!get("first").value && !get("second").value, "清空");
     console.log("DOCK_TEST 通过 " + count + " 项侧栏检查");

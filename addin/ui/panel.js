@@ -9,55 +9,24 @@
     box.textContent = text;
   }
 
-  function fitSize(width, height) {
-    var w = width, h = height;
-    try {
-      if (root.screen && root.screen.availWidth > 0) {
-        w = Math.max(Math.min(w, root.screen.availWidth - 48), Math.min(w, 840));
-      }
-      if (root.screen && root.screen.availHeight > 0) {
-        h = Math.max(Math.min(h, root.screen.availHeight - 64), Math.min(h, 580));
-      }
-    } catch (ignore) {}
-    return { width: w, height: h };
-  }
-
   function launch(page, title, width, height) {
     showNotice("");
-    if (!root.location.hash && host && (host.CreateTaskPane || (host.Application && host.Application.CreateTaskPane))) {
+    var tool = page === "names" || page === "match";
+    if (tool && !root.location.hash && root.TableFloating.paneHost(host)) {
       root.location.replace("dock.html?from=panel#" + page);
       return;
     }
-    var url = root.location.href.split(/[?#]/)[0].replace(/[^/]*$/, "dock.html?floating#" + page);
-    if (host && typeof host.ShowDialog === "function") {
-      var size = fitSize(width, height);
-      try {
-        if (host.ShowDialog(url, title, size.width, size.height, false, true) === false) {
-          throw new Error("WPS 未打开窗口");
-        }
-      } catch (e) {
-        showNotice("无法打开" + title + "窗口，请检查 WPS 加载项环境。");
-      }
+    var path = tool ? "dock.html?floating#" + page : page + ".html";
+    var url = root.location.href.split(/[?#]/)[0].replace(/[^/]*$/, path);
+    if (!host) {
+      root.location.href = url;
       return;
     }
-    root.location.href = url;
-  }
-
-  function launchPage(page, title, width, height) {
-    showNotice("");
-    var url = root.location.href.split(/[?#]/)[0].replace(/[^/]*$/, page + ".html");
-    if (host && typeof host.ShowDialog === "function") {
-      var size = fitSize(width, height);
-      try {
-        if (host.ShowDialog(url, title, size.width, size.height, false, true) === false) {
-          throw new Error("WPS 未打开窗口");
-        }
-      } catch (e) {
-        showNotice("无法打开" + title + "窗口，请检查 WPS 加载项环境。");
-      }
-      return;
+    try {
+      if (!root.TableFloating.open(host, url, title, width, height)) throw new Error();
+    } catch (e) {
+      showNotice("无法打开" + title + "窗口，请检查 WPS 加载项环境。");
     }
-    root.location.href = url;
   }
 
   function inspectSelection() {
@@ -126,10 +95,10 @@
   get("inspectSelection").onclick = inspectSelection;
   get("openNames").onclick = function () { launch("names", "名称标准化", 1080, 700); };
   get("openMatch").onclick = function () { launch("match", "跨表匹配", 980, 700); };
-  if (get("openWorkflow")) get("openWorkflow").onclick = function () { launchPage("workflow", "报名全流程", 1160, 760); };
-  if (get("openMerge")) get("openMerge").onclick = function () { launchPage("merge", "表格汇总", 1120, 740); };
-  if (get("openClean")) get("openClean").onclick = function () { launchPage("clean", "数据清洗", 1100, 740); };
-  if (get("openReconcile")) get("openReconcile").onclick = function () { launchPage("reconcile", "双向名单核对", 1120, 740); };
+  if (get("openWorkflow")) get("openWorkflow").onclick = function () { launch("workflow", "报名全流程", 1160, 760); };
+  if (get("openMerge")) get("openMerge").onclick = function () { launch("merge", "表格汇总", 1120, 740); };
+  if (get("openClean")) get("openClean").onclick = function () { launch("clean", "数据清洗", 1100, 740); };
+  if (get("openReconcile")) get("openReconcile").onclick = function () { launch("reconcile", "双向名单核对", 1120, 740); };
   get("tabGuide").onclick = function () { activateTab("guide"); };
   get("tabBoundary").onclick = function () { activateTab("boundary"); };
   root.onhashchange = syncHash;
