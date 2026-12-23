@@ -78,7 +78,7 @@
       document.onkeydown = null;
       inform(message);
       status.className = "finished";
-      if (match[1] !== "embedded") root.close();
+      if (match[1] !== "embedded") root.TableFloating.closeDialog();
     }
     function disconnected() {
       root.clearTimeout(timer);
@@ -117,6 +117,7 @@
       var value = collect();
       if (!value) return;
       deliver.disabled = true;
+      if (match[1] !== "embedded") root.TableFloating.beforeClose();
       port.postMessage({ type: "return", value: value });
       timer = root.setTimeout(disconnected, 5000);
     };

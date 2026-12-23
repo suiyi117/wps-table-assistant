@@ -19,7 +19,7 @@
   }
 
   function openPage(page, title, width, height, hash) {
-    var url = page === "names" || page === "match" ?
+    var url = page === "names" ?
       pageUrl("dock") + "?floating#" + page : pageUrl(page, hash);
     try {
       if (!root.TableFloating.open(root.wps, url, title, width, height)) throw new Error();
@@ -93,7 +93,7 @@
   root.ribbon = {
     OnAddinLoad: function () { return true; },
     GetImage: getImage,
-    OnMatch: function () { openPane("match", "跨表匹配", 980, 700); },
+    OnMatch: function () { openPage("match", "跨表匹配", 980, 700); },
     OnNames: function () { openPane("names", "名称标准化", 1080, 700); },
     OnMerge: function () { openPage("merge", "表格汇总", 1120, 740); },
     OnClean: function () { openPage("clean", "数据清洗", 1100, 740); },

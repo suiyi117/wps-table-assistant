@@ -148,8 +148,7 @@ body { background: var(--canvas); }
 .innerTable { max-height: 40vh; border-radius: 8px; }
 table { min-width: 620px; }
 .innerTable table { min-width: 500px; }
-td:nth-child(4) { white-space: nowrap; }
-.innerTable td:nth-child(4) { white-space: normal; }
+td[class^="status-"] { white-space: nowrap; }
 tr.warn td { background: #fffcf4; }
 tr.warn:hover td { background: #f7faf5; }
 .status-alias, .status-exact { color: var(--green); font-weight: 650; }
@@ -164,3 +163,66 @@ tr.warn:hover td { background: #f7faf5; }
   .toolbar { gap: 6px; }
   #copy { margin-left: 0; }
 }
+.conditionBar, .cardSub { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.conditionBar { margin: 12px 0; color: var(--muted); font-size: 12px; }
+.columns { flex-wrap: wrap; }
+.columns label { flex-basis: 90px; }
+.columns label[hidden], #aliasCard[hidden] { display: none; }
+
+/* 同一浮窗内在设置和结果之间切换。 */
+.matchWorkspace main { max-width: 1000px; margin: auto; }
+.matchWorkspace.dialog main { max-width: none; }
+#chooseMode, .returnHead, .returnRow, .mapCell, .bookBox, .mapGrid {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+}
+#chooseMode, .returnHead { justify-content: space-between; flex-wrap: wrap; }
+#chooseMode, #resultSummary { margin: 16px 0 8px; }
+#chooseMode h2, .returnHead h2, #resultCount { font: 650 16px/1.5 var(--font); margin: 0; }
+#columnSetup, .matchWorkspace #tableSetup, #resultSummary { overflow-wrap: anywhere; }
+#columnSetup { padding: 0 0 10px; }
+.columnHelp, #mappingSummary, #copyHint, #moreMatch summary { font-size: 13px; color: var(--muted); line-height: 1.6; }
+.columnHelp { margin: 0 0 12px; }
+#moreMatch { margin: 8px 0 14px; border-top: 1px solid var(--rule); }
+#moreMatch summary { padding: 10px 0; cursor: pointer; }
+#bookRow { margin-bottom: 6px; }
+.bookBox { flex-wrap: wrap; justify-content: space-between; padding: 0 2px; }
+.bookMenu { width: 100%; min-width: 0; order: 3; }
+.bookBox label { margin: 0; }
+.mapGrid { display: grid; grid-template-columns: minmax(0,1fr) 22px minmax(0,1fr); margin: 8px 0; }
+.mapGrid > button { grid-column: 3; justify-self: end; }
+.equals { text-align: center; color: var(--muted); }
+.mapCell { padding: 9px 10px; border: 1px dashed var(--rule-strong); background: var(--wash); border-radius: 8px; flex: 1; flex-wrap: wrap; }
+.mapCell.filled { background: var(--paper); border-style: solid; }
+.mapInfo { flex: 1 1 72px; min-width: 0; }
+.mapInfo small { display: block; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.matchWorkspace .mapCell button.link { padding: 3px; font-size: 12.5px; color: var(--green); }
+.returnHead { margin: 10px 0; border-top: 1px solid var(--rule); padding-top: 12px; }
+.returnRow { margin-bottom: 6px; }
+#columnEditor { padding: 12px; border: 1px solid var(--rule-strong); border-radius: 8px; background: var(--paper); }
+#columnText { display: block; margin: 7px 0; width: 100%; height: 90px; }
+.matchWorkspace .flowSteps, .matchWorkspace .tableCard:has(#results[hidden]) { display: none; }
+.matchWorkspace .actionCard { flex-wrap: wrap; position: sticky; bottom: 0; z-index: 3; }
+.matchWorkspace #resultBar { margin-top: auto; }
+#resultBar #copy { margin-left: 0; }
+#backSetup { margin-right: auto; }
+#copyHint { margin: 8px 0; }
+.matchWorkspace .returnValue { background: var(--green-soft); color: var(--green-strong); }
+.matchWorkspace #resultCount { color: var(--green); }
+.matchWorkspace #results { min-width: 100%; }
+.matchWorkspace #controls .toolbar { padding: 8px 0; box-shadow: none; border: 0; }
+.matchWorkspace .content { min-width: 0; }
+.matchWorkspace:not(.dialog) #setup { background: var(--paper); padding: 2px 20px 12px; border-radius: 12px; margin: 14px 0; }
+@media (max-width: 560px) {
+  .mapGrid { gap: 4px; grid-template-columns: minmax(0,1fr) 14px minmax(0,1fr); }
+  .mapCell { gap: 3px; padding: 6px; }
+  .bookBox { gap: 4px; }
+  .bookBox strong, .bookBox label { font-size: 12px; }
+  .matchWorkspace #chooseMode h2, .returnHead h2 { font-size: 14px; }
+  .matchWorkspace:not(.dialog) #setup { padding-inline: 8px; }
+}
+#tablePairs label { min-width: 0; font-size: 12px; color: var(--muted); }
+#tablePairs select { display: block; width: 100%; margin-top: 3px; }
+#tablePairs .equals { align-self: end; padding-bottom: 5px; }
+#tablePairs .unmapped { color: var(--amber); background: var(--amber-soft); }
+.matchWorkspace .pair textarea { height: 90px; }
+.matchWorkspace #targetKeys { display: none; }

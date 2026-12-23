@@ -358,3 +358,5 @@ footer button.link { font-size: 12px; padding: 4px; }
   .entryHead label, .sourcePicker select { font-size: 12px; }
   .pickBar button { padding-inline: 5px; }
 }
+
+.source #appendFirst, .source #appendSecond { flex: none; padding: 0; font-size: 12px; }

@@ -11,7 +11,7 @@
 
   function launch(page, title, width, height) {
     showNotice("");
-    var tool = page === "names" || page === "match";
+    var tool = page === "names";
     if (tool && !root.location.hash && root.TableFloating.paneHost(host)) {
       root.location.replace("dock.html?from=panel#" + page);
       return;
@@ -56,8 +56,7 @@
         box.textContent = prefix + "（超过 10,000 行上限，请分批选择）";
         return;
       }
-      var hint = cols === 1 ? "适合「名称标准化」" :
-        cols === 2 ? "适合「跨表匹配」的待查名单（来源名单需至少 3 列）" :
+      var hint = cols === 1 ? "适合「名称标准化」或「跨表匹配」的待查名单" :
         "适合「跨表匹配」的待查名单或来源名单";
       box.className = "selectionBox ok";
       box.textContent = prefix + " · " + hint;

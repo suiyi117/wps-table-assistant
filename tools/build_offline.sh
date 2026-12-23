@@ -19,7 +19,7 @@ REQUIRED=(
   index.html ribbon.xml
   js/input.js js/match.js js/names.js js/pinyin.js js/ribbon.js js/floating.js js/samples.js
   js/merge.js js/clean.js js/reconcile.js
-  ui/bridge.js ui/dialog.css ui/dock.html ui/dock.js ui/dock.css ui/base.css ui/match.css ui/match.html ui/match.js
+  ui/bridge.js ui/dialog.css ui/dock.html ui/dock.js ui/dock.css ui/base.css ui/match.css ui/match-columns.js ui/match.html ui/match.js
   ui/names.css ui/names.html ui/names.js
   ui/merge.css ui/merge.html ui/merge.js
   ui/clean.css ui/clean.html ui/clean.js

@@ -29,9 +29,34 @@
   </div>
 </header>
 <div class="content">
-  <p class="intro">左边放要查询的名单，右边放有答案的来源表。工具会按「姓名 + 单位」查找并取出职务等列；遇到重名或找不到时不会乱填，会单独标出来让你核对。</p>
+  <div id="setup">
+  <div id="chooseMode" hidden>
+    <h2>用哪些列匹配？</h2>
+    <div class="segmented" role="group" aria-label="选取方式">
+      <button type="button" id="columnMode" aria-pressed="true">逐列选取</button>
+      <button type="button" id="tableMode" aria-pressed="false">整表选取</button>
+    </div>
+  </div>
+  <section id="columnSetup" hidden>
+    <p class="columnHelp" id="columnHelp"></p>
+    <div class="mapGrid" id="bookRow"></div>
+    <div id="pairedColumns"></div>
+    <button type="button" class="link" id="newPair">＋ 添加匹配条件</button>
+    <div class="returnHead"><h2>要从来源表取回哪一列？</h2>
+      <button type="button" class="link" id="newReturn">＋ 添加返回列</button>
+    </div>
+    <div id="returnColumns"></div>
+    <div id="columnEditor" hidden>
+      <label for="columnText" id="columnLabel"></label>
+      <textarea id="columnText" rows="4" spellcheck="false" placeholder="每行一个值，可保留中间的空行"></textarea>
+      <button type="button" id="applyColumn" class="soft">使用这列</button>
+      <button type="button" id="cancelColumn" class="link">取消</button>
+    </div>
+  </section>
+  <div id="tableSetup">
+  <p class="intro">左边放要查询的名单，右边放有答案的来源表。按相同编号配对左右字段，只有唯一命中才会提取数据。</p>
   <div class="flowSteps" aria-label="操作步骤">
-    <span><b>1</b>放两份名单</span><span><b>2</b>确认姓名、单位和要取的列</span><span><b>3</b>核对后复制</span>
+    <span><b>1</b>放两份名单</span><span><b>2</b>选择匹配条件和提取列</span><span><b>3</b>核对后复制</span>
   </div>
   <div class="pair">
     <section class="card" id="targetCard">
@@ -43,11 +68,12 @@
       </div>
       <div class="cardSub">
         <label class="header-option"><input type="checkbox" id="targetHeader"><span>首行为表头</span></label>
+        <button type="button" class="link" id="appendTarget" hidden>追加列</button>
       </div>
-      <textarea id="target" placeholder="姓名　　单位" spellcheck="false"></textarea>
-      <div class="columns">
-        <label>姓名<select id="target0" aria-label="待查名单姓名列"></select></label>
-        <label>单位<select id="target1" aria-label="待查名单单位列"></select></label>
+      <textarea id="target" placeholder="粘贴待查数据，例如商品编码" spellcheck="false"></textarea>
+      <div class="columns" id="targetKeys">
+        <label>条件 1<select id="target0" aria-label="待查名单条件 1"></select></label>
+        <label>条件 2<select id="target1" aria-label="待查名单条件 2"></select></label>
       </div>
     </section>
     <section class="card" id="sourceCard">
@@ -59,11 +85,12 @@
       </div>
       <div class="cardSub">
         <label class="header-option"><input type="checkbox" id="sourceHeader"><span>首行为表头</span></label>
+        <button type="button" class="link" id="appendSource" hidden>追加列</button>
       </div>
-      <textarea id="source" placeholder="姓名　　单位　　提取列（如职务）" spellcheck="false"></textarea>
-      <div class="columns">
-        <label>姓名<select id="source0" aria-label="来源名单姓名列"></select></label>
-        <label>单位<select id="source1" aria-label="来源名单单位列"></select></label>
+      <textarea id="source" placeholder="粘贴来源数据，例如货号和库存" spellcheck="false"></textarea>
+      <div class="columns" id="sourceKeys">
+        <label>条件 1<select id="source0" aria-label="来源名单条件 1"></select></label>
+        <label>条件 2<select id="source1" aria-label="来源名单条件 2"></select></label>
         <label>提取列<select id="source2" aria-label="来源名单提取列"></select></label>
       </div>
       <div id="extraCols" class="extraCols"></div>
@@ -72,19 +99,30 @@
       </div>
     </section>
   </div>
-  <section class="card aliasCard">
+  <div id="tablePairs" hidden></div>
+  <div class="conditionBar">
+    <button type="button" class="soft" id="addKey">＋ 添加匹配条件</button>
+    <button type="button" class="link" id="removeKey">移除最后一个条件</button>
+    <span id="keyInfo" role="status"></span>
+  </div>
+  </div>
+  <details id="moreMatch" open><summary>更多设置 · 单位别名</summary>
+  <section class="card aliasCard" id="aliasCard">
     <div class="cardHead">
-      <label for="aliases">单位别名（不同写法对照）</label>
+      <label for="aliases">单位别名（仅用于条件 2）</label>
       <span class="metaInfo">选填</span>
       <span id="aliasMeta" class="metaInfo">未配置</span>
     </div>
     <p class="cardDesc">选填。同一单位有不同写法时填在这里：每行先写完整名称，再写简称，用制表符分隔。只在本次使用。</p>
     <textarea id="aliases" placeholder="例如：青川市人力资源和社会保障局	市人社局	人社局" spellcheck="false"></textarea>
   </section>
-  <footer class="actionCard">
-    <button type="button" id="preview" class="primary" title="预览匹配（Ctrl / ⌘ + Enter）" aria-keyshortcuts="Control+Enter Meta+Enter">预览匹配</button>
+  </details>
+  </div>
+  <footer class="actionCard" id="startBar">
+    <button type="button" id="preview" class="primary" title="预览匹配（Ctrl / ⌘ + Enter）" aria-keyshortcuts="Control+Enter Meta+Enter">开始匹配</button>
     <span id="message" role="status"></span>
   </footer>
+  <div id="resultSummary" hidden><h2 id="resultCount"></h2><div id="mappingSummary"></div></div>
   <div id="controls" hidden>
     <div class="toolbar">
       <div id="quickFilters" class="segmented" role="group" aria-label="快捷状态筛选">
@@ -99,7 +137,7 @@
           <option value="review">待核实</option>
           <option>多条待核实</option>
           <option>未找到</option>
-          <option>缺少姓名或单位</option>
+          <option>缺少匹配字段</option>
           <option value="matched">唯一命中（含别名）</option>
           <option>别名匹配</option>
           <option>唯一匹配</option>
@@ -109,6 +147,7 @@
       <button type="button" id="copy" class="soft"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M4 13H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1"/></svg>复制当前结果（含表头）</button>
       <button type="button" id="deliver" class="primary" hidden>送回侧栏</button>
     </div>
+    <p id="copyHint" hidden></p>
     <div id="copyStatus" role="status"></div>
     <textarea id="manual" readonly hidden aria-label="手动复制当前结果" spellcheck="false"></textarea>
   </div>
@@ -134,6 +173,10 @@
     <button type="button" id="resNext">下一页</button>
     <small id="resCopyHint"></small>
   </div>
+  <footer class="actionCard" id="resultBar" hidden>
+    <button type="button" id="copyReturns" class="primary">复制返回列</button>
+    <button type="button" id="backSetup" class="link">‹ 返回设置</button>
+  </footer>
 </div>
 </main>
 <script src="../js/match.js"></script>
@@ -141,6 +184,7 @@
 <script src="../js/input.js"></script>
 <div id="transferStatus" role="status" hidden></div>
 <script src="bridge.js"></script>
+<script src="match-columns.js"></script>
 <script src="match.js"></script>
 </body>
 </html>

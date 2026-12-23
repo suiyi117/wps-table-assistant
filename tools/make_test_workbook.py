@@ -537,7 +537,7 @@ def build_match_data():
         target_rows.append([f"T{seq:03d}", units[k % len(units)][1][0], f"虚构未报{k + 1}", DateCell(2026, 12, 10), "未找到"])
         seq += 1
     for k in range(4):
-        target_rows.append([f"T{seq:03d}", units[k][0] if k % 2 == 0 else "", "" if k % 2 == 0 else f"缺单位{k + 1}", DateCell(2026, 12, 11), "缺少姓名或单位"])
+        target_rows.append([f"T{seq:03d}", units[k][0] if k % 2 == 0 else "", "" if k % 2 == 0 else f"缺单位{k + 1}", DateCell(2026, 12, 11), "缺少匹配字段"])
         seq += 1
 
     # 右侧 H1:J3 放含换行异常选区测试块

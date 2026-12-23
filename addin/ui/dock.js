@@ -19,12 +19,14 @@
     var next = host && get("guide").checked && missing;
     get("pickFirst").classList.toggle("suggested", next === "first");
     get("pickSecond").classList.toggle("suggested", next === "second");
-    var tip = names ? "左侧放标准名称表，右侧放待匹配名单或通知，先填哪一栏都可以。每次一列，不含表头。" : "左侧放待查名单（至少姓名、单位两列），右侧放来源名单（至少三列，含要提取的职务等）。";
+    var tip = names ? "左侧放标准名称表，右侧放待匹配名单或通知，先填哪一栏都可以。每次一列，不含表头。" : "左侧放待查数据，右侧放匹配字段和要提取的列。读取后可追加不相邻的列。";
     if (next && get(next + "Label").textContent) {
       tip = "在" + (pins[next] ? "固定窗口" : "当前窗口") + "选中" + get(next + "Label").textContent +
-        (names ? "（单列，不含表头）" : next === "first" ? "（至少两列）" : "（至少三列）") + "，再点「读取选区」。";
+        (names ? "（单列，不含表头）" : next === "first" ? "（至少一列）" : "（至少两列）") + "，再点「读取选区」。";
+    } else if (!names && !missing && fields.second.text.split("\n")[0].indexOf("\t") < 0) {
+      tip = "来源只有一列。请从同一工作表选择相同行范围，点「追加列」补充提取数据，或粘贴完整来源表。";
     } else if (!missing) {
-      tip = names ? "两栏都准备好了。点下方「查找全称」，两栏无需逐行对齐。" : "两栏都准备好了。点「选列并核对」，再选择姓名、单位和要提取的列（如职务）。";
+      tip = names ? "两栏都准备好了。点下方「查找全称」，两栏无需逐行对齐。" : "两栏都准备好了。点「选列并核对」，再选择匹配条件和提取列。";
     }
     get("tip").textContent = tip;
   }
@@ -74,6 +76,7 @@
   }
   function update(id, capture) {
     origins[id] = capture || null;
+    get(id === "first" ? "appendFirst" : "appendSecond").hidden = names || !capture;
     var selection = capture && capture.data;
     var address = get(id + "Locate");
     address.hidden = !selection || !selection.label || !capture.locate;
@@ -179,7 +182,7 @@
   }
   get("windowApply").onclick = function () {
     var id = windowTarget, text = get("windowText").value, rows = TableInput.parse(text);
-    var minimum = names ? 1 : id === "first" ? 2 : 3;
+    var minimum = id === "first" || names ? 1 : 2;
     if (!rows.length || rows.length > 10000 || rows.some(function (row) {
       return names ? row.length !== 1 : row.join("").trim() && row.length < minimum;
     })) {
@@ -191,7 +194,7 @@
     update(id);
     expand("");
   };
-  function bind(id, label, hint, width) {
+  function bind(id, label, hint) {
     get(id + "Label").textContent = label;
     get(id + "Expand").title = "展开编辑";
     var field = get(id), pick = get(id === "first" ? "pickFirst" : "pickSecond");
@@ -251,20 +254,23 @@
       get("windowText").focus();
     };
     pick.setAttribute("aria-label", label + "读取选区");
-    pick.onclick = function () {
+    function readColumns(append) {
       try {
-        var capture = pins[id] ? TableInput.captureWindow(host, pins[id], names ? 1 : width, names) :
-          TableInput.captureSelection(host, names ? 1 : width, names);
+        var capture = pins[id] ? TableInput.captureWindow(host, pins[id], 1, names) :
+          TableInput.captureSelection(host, 1, names);
+        if (append) capture = TableInput.appendColumn(origins[id], capture);
         sourceMenus[id].paint(false);
         field.value = capture.data.values.join("\n");
         update(id, capture);
         if (get("guide").checked) expand("");
       } catch (e) { setStatus(label + "读取失败。" + e.message + " 可重新选取或粘贴。"); }
-    };
+    }
+    pick.onclick = function () { readColumns(false); };
+    get("append" + suffix).onclick = function () { readColumns(true); };
     update(id);
   }
-  bind("first", names ? "标准名称库" : "待查名单", names ? "每行粘贴一个全称" : "粘贴姓名、单位", 2);
-  bind("second", names ? "待匹配名称" : "来源名单", names ? "输入简称或粘贴通知" : "姓名、单位和提取列", 3);
+  bind("first", names ? "标准名称库" : "待查名单", names ? "每行粘贴一个全称" : "粘贴待查数据");
+  bind("second", names ? "待匹配名称" : "来源名单", names ? "输入简称或粘贴通知" : "粘贴匹配字段和提取列");
 
   get("swap").onclick = function () {
     var first = fields.first.text, origin = origins.first;
@@ -506,10 +512,8 @@
       setStatus((/\t/.test(fields.first.text) ? "标准名称库" : "待匹配名称") + "有多列，请每行只粘贴一个名称。");
       return;
     }
-    if (!names && (fields.first.text.split("\n")[0].split("\t").length < 2 ||
-        fields.second.text.split("\n")[0].split("\t").length < 3)) {
-      setStatus(fields.first.text.split("\n")[0].indexOf("\t") < 0 ?
-        "待查名单至少需要两列，请从表格连续复制。" : "来源名单至少需要三列，请从表格连续复制。");
+    if (!names && fields.second.text.split("\n")[0].split("\t").length < 2) {
+      setStatus("来源名单至少需要一个匹配字段和一个提取列，请追加列或重新粘贴。");
       return;
     }
     if (names && !inWindow) {

@@ -12,7 +12,7 @@ VERSION = "0.2.0"
 FOLDER = NAME + "_" + VERSION
 FILES = ("index.html", "ribbon.xml", "js/input.js", "js/match.js", "js/ribbon.js", "js/floating.js",
          "js/names.js", "js/pinyin.js", "js/samples.js", "js/merge.js", "js/clean.js", "js/reconcile.js",
-         "ui/match.css", "ui/match.html", "ui/match.js",
+         "ui/match.css", "ui/match.html", "ui/match-columns.js", "ui/match.js",
          "ui/names.html", "ui/names.js", "ui/names.css",
          "ui/merge.html", "ui/merge.js", "ui/merge.css",
          "ui/clean.html", "ui/clean.js", "ui/clean.css",

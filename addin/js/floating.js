@@ -1,5 +1,108 @@
 (function (root) {
   "use strict";
+  var windows = !!(root.navigator && (/^Win/.test(root.navigator.platform) || /Windows/i.test(root.navigator.userAgent)));
+  var tracked = [];
+
+  function workbookWindow(host) {
+    try {
+      var app = host.EtApplication ? host.EtApplication() : host.Application;
+      var win = app && app.ActiveWindow;
+      if (!app) return null;
+      var book;
+      try { book = app.ActiveWorkbook; } catch (ignore) {}
+      return { app: app, win: win, book: book };
+    } catch (ignore) { return null; }
+  }
+
+  function restoreWindow(parent) {
+    // 交还系统前台与切换表格内部活动窗口是两个动作。宿主可能只支持其中一部分。
+    if (!parent) return;
+    var win = parent.win, app = parent.app;
+    try {
+      if (app.WindowState === -4140 || (win && (win.Visible === false || win.Visible === 0 || win.WindowState === -4140))) return;
+    } catch (ignore) { return; }
+    try { if (typeof app.Activate === "function") app.Activate(); } catch (ignore) {}
+    try { if (parent.book && typeof parent.book.Activate === "function") parent.book.Activate(); } catch (ignore) {}
+    try { if (win && typeof win.Activate === "function") win.Activate(); } catch (ignore) {}
+    try { if (win && typeof win.SetFocus === "function") win.SetFocus(); } catch (ignore) {}
+  }
+
+  // ShowDialog 没有可轮询的句柄。只让最近打开的窗口向打开页发送一次关闭通知。
+  var pending, generation = 0;
+  function windowsDialog(host, url, title, width, height, parent) {
+    var size = dialogSize(host, width, height), bus, path = dialogUrl(url);
+    var id = ++generation;
+    if (parent && root.BroadcastChannel && root.crypto && root.setTimeout) {
+      try {
+        var key = Array.prototype.join.call(root.crypto.getRandomValues(new Uint32Array(4)), "-");
+        bus = new root.BroadcastChannel("table-close-" + key);
+        path = path.replace(/([?&])dialog(?=&|#|$)/, "$1dialog&returnTo=" + key);
+        bus.onmessage = function (event) {
+          if (event.data !== "closed" || pending !== bus) return;
+          pending = null;
+          bus.close();
+          if (id !== generation || tracked.length) return;
+          restoreWindow(parent);
+          root.setTimeout(function () {
+            if (id === generation && !tracked.length) restoreWindow(parent);
+          }, 150);
+        };
+      } catch (ignore) { bus = null; }
+    }
+    try {
+      // 非模态子窗口跟随 WPS 层级。仅创建时置前，选区变化期间由表格持有焦点。
+      if (host.ShowDialog(path, title, size.width, size.height, false, true, 2, "", 0, true, false, true) !== false) {
+        if (pending) pending.close();
+        pending = bus;
+        return true;
+      }
+    } catch (ignore) {}
+    if (bus) bus.close();
+    return false;
+  }
+
+  var closingParent, handedOff = false, closing = false;
+  function beforeClose() {
+    if (handedOff || !windows || !root.wps) return;
+    handedOff = true;
+    try { if (root.document.activeElement) root.document.activeElement.blur(); } catch (ignore) {}
+    restoreWindow(closingParent);
+    try { if (root.blur) root.blur(); } catch (ignore) {}
+    var match = /[?&]returnTo=([0-9-]+)(&|$)/.exec(root.location.search);
+    if (match && root.BroadcastChannel) {
+      try {
+        var port = new root.BroadcastChannel("table-close-" + match[1]);
+        port.postMessage("closed");
+        port.close();
+      } catch (ignore) {}
+    }
+  }
+
+  function closeDialog() {
+    if (!closingParent) { root.close(); return; }
+    if (closing) return;
+    closing = true;
+    beforeClose();
+    // 先把焦点交还 WPS，再让宿主销毁当前浮窗。
+    root.setTimeout(function () { root.close(); }, 80);
+  }
+
+  function watchClose(handle, parent) {
+    if (!windows || !parent || !root.setInterval || !root.clearInterval) return handle;
+    // 宿主的右上角关闭可能只隐藏 WebDialog，不触发网页卸载。
+    var entry = { parent: parent };
+    tracked.push(entry);
+    var timer = root.setInterval(function () {
+      try { if (handle.Visible !== false) return; } catch (ignore) {}
+      root.clearInterval(timer);
+      var i = tracked.indexOf(entry);
+      if (i < 0) return;
+      tracked.splice(i, 1);
+      if (!tracked.length) restoreWindow(entry.parent);
+    }, 180);
+    return handle;
+  }
+
   function paneHost(host) {
     if (!host) return null;
     if (typeof host.CreateTaskPane === "function") return host;
@@ -17,23 +120,20 @@
     try { pane.Height = height; } catch (ignore) {}
   }
 
-  function bounds(left, top, width, height) {
-    if (typeof left === "number" && isFinite(left) && typeof top === "number" && isFinite(top) &&
-        isFinite(width) && width >= 320 && isFinite(height) && height >= 240) {
-      return { left: left, top: top, width: width, height: height };
-    }
-    return null;
-  }
-
-  function workArea(host) {
-    // 功能区的隐藏网页可能报告虚拟屏幕尺寸。先取 ET 用户窗口，不读取选区。
+  function dialogSize(host, width, height) {
+    // 窗口尺寸只用于限制大小。位置由 WPS 的父窗口决定，不换算屏幕原点或标题栏偏移。
+    var screen = root.screen || {}, w = screen.availWidth, h = screen.availHeight;
     try {
       var app = host.EtApplication ? host.EtApplication() : host.Application;
-      var area = app && bounds(app.Left, app.Top, app.Width, app.Height);
-      if (area) return area;
+      if (app && isFinite(app.Width) && app.Width >= 320 && isFinite(app.Height) && app.Height >= 240) {
+        w = app.Width;
+        h = app.Height;
+      }
     } catch (ignore) {}
-    var screen = root.screen || {};
-    return bounds(screen.availLeft || 0, screen.availTop || 0, screen.availWidth, screen.availHeight);
+    return {
+      width: Math.min(width, 900, w >= 320 ? Math.floor(w - 32) : 900),
+      height: Math.min(height, 680, h >= 240 ? Math.floor(h - 60) : 680)
+    };
   }
 
   function dialogUrl(url) {
@@ -47,18 +147,9 @@
     try {
       var owner = typeof host.CreateWebDialog === "function" ? host : host.Application;
       if (!owner || typeof owner.CreateWebDialog !== "function") return null;
-      var area = workArea(host), x = -1, y = -1;
-      // Mac 的外框比传入的高度多出标题栏。只在创建时定位，允许用户随后移动。
-      var caption = root.navigator && /^Mac/.test(root.navigator.platform) ? 28 : 0;
-      width = Math.min(width, 900);
-      height = Math.min(height, 680);
-      if (area) {
-        width = Math.min(width, Math.floor(area.width - 32));
-        height = Math.min(height, Math.floor(area.height - caption - 32));
-        x = Math.round(area.left + (area.width - width) / 2);
-        y = Math.round(area.top + (area.height - height - caption) / 2);
-      }
-      dialog = owner.CreateWebDialog(dialogUrl(url), title, width, height, false, true, 2, "", 0, true, false, x, y);
+      var size = dialogSize(host, width, height);
+      dialog = owner.CreateWebDialog(dialogUrl(url), title, size.width, size.height,
+        false, true, 2, "", 0, true, false, -1, -1);
       if (!dialog) return null;
       dialog.Visible = true;
       if (dialog.Visible === false) throw new Error();
@@ -78,7 +169,6 @@
       if (!pane) return null;
       pane.DockPosition = floating;
       // Mac 显示后再写宽高可能只改变外框，网页仍停留在原侧栏宽度。
-      var windows = root.navigator && /^Win/.test(root.navigator.platform);
       if (!windows) sizePane(pane, width, height);
       pane.Visible = true;
       // 有些版本会忽略浮动设置，避免覆盖用户正在使用的侧栏。
@@ -93,13 +183,19 @@
 
   function open(host, url, title, width, height) {
     if (!host) return false;
+    var parent = windows ? workbookWindow(host) : null;
+    if (windows && typeof host.ShowDialog === "function" && windowsDialog(host, url, title, width, height, parent)) return true;
     var dialog = centeredDialog(host, url, title, width, height);
-    if (dialog) return dialog;
+    if (dialog) return watchClose(dialog, parent);
+    if (windows) {
+      width = Math.min(width, 900);
+      height = Math.min(height, 680);
+    }
     var screen = root.screen || {};
     if (screen.availWidth > 0) width = Math.min(width, Math.max(840, screen.availWidth - 48));
     if (screen.availHeight > 0) height = Math.min(height, Math.max(580, screen.availHeight - 64));
     var pane = floatingPane(host, url, title, width, height);
-    if (pane) return pane;
+    if (pane) return watchClose(pane, parent);
     if (typeof host.ShowDialog !== "function") return false;
     // 兼容无对话框和工作窗格接口的宿主。非模态子窗口，显示时提到前面。
     try {
@@ -114,7 +210,7 @@
     button.className = "dismiss";
     button.textContent = label;
     button.title = title;
-    button.onclick = function () { root.close(); };
+    button.onclick = closeDialog;
     return button;
   }
 
@@ -162,10 +258,16 @@
     }
   }
 
-  root.TableFloating = { open: open, paneHost: paneHost, dispose: dispose, dialogUrl: dialogUrl };
+  root.TableFloating = { open: open, closeDialog: closeDialog, beforeClose: beforeClose, paneHost: paneHost, dispose: dispose, dialogUrl: dialogUrl };
 
   if (root.document && root.document.body && /[?&]dialog(&|$)/.test(root.location.search)) {
     root.document.body.classList.add("dialog");
     addDismiss(root.document);
+    // 仅真实独立浮窗交还前台。流程页的内嵌页面销毁时不能激活其他窗口。
+    if (windows && root.wps && root.addEventListener && (!root.parent || root.parent === root)) {
+      closingParent = workbookWindow(root.wps);
+      root.addEventListener("beforeunload", beforeClose);
+      root.addEventListener("pagehide", beforeClose);
+    }
   }
 })(window);

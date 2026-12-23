@@ -315,6 +315,25 @@ MATCH_TEST_JS = r"""
       count++;
     }
     try {
+      function readColumn(index, sheet, col, first, values) {
+        currentRange = { Row: first, Columns: { Count: 1 }, Rows: { Count: values.length },
+          Address: col + first + ":" + col + (first + values.length - 1),
+          Worksheet: { Name: sheet, Parent: { Name: sheet + ".xlsx" } },
+          Value2: values.map(function (value) { return [value]; }) };
+        document.querySelectorAll("#columnSetup button[aria-label$='读取选区']")[index].click();
+      }
+      readColumn(0, "报名", "A", 6, ["姓名", "林禾", "方宁", ""]);
+      readColumn(1, "通讯录", "B", 1, ["联系人", "方宁", "林禾"]);
+      readColumn(2, "通讯录", "D", 2, ["分机", 12, 13]);
+      check(get("message").textContent.indexOf("起止行") >= 0, true, "错行拒绝");
+      readColumn(2, "通讯录", "D", 1, ["分机", 12, 0]);
+      click("preview");
+      check(get("body").rows[0].cells[0].textContent, "7", "原工作表行号");
+      click("copyReturns");
+      check(get("manual").value, "0\n12\n", "跨表非连续选列且保留空白尾行");
+      click("backSetup");
+      click("clear");
+      click("tableMode");
       get("targetHeader").checked = true;
       get("sourceHeader").checked = true;
 
@@ -366,10 +385,10 @@ MATCH_TEST_JS = r"""
       // 第 5 行 林禾：返回值 =1+1
       check(rows[4].cells[3].textContent, "别名匹配", "林禾别名匹配");
       check(rows[4].cells[5].textContent, "=1+1", "林禾返回=1+1");
-      // 第 8 行 赵云：未找到；第 9/10 行：缺少姓名或单位
+      // 第 8 行 赵云：未找到；第 9/10 行：缺少匹配字段
       check(rows[7].cells[3].textContent, "未找到", "赵云未找到");
-      check(rows[8].cells[3].textContent, "缺少姓名或单位", "第 9 行缺姓名");
-      check(rows[9].cells[3].textContent, "缺少姓名或单位", "第 10 行缺单位");
+      check(rows[8].cells[3].textContent, "缺少匹配字段", "第 9 行缺姓名");
+      check(rows[9].cells[3].textContent, "缺少匹配字段", "第 10 行缺单位");
 
       // 复制并验证公式前缀单引号保护
       click("copy");
@@ -479,7 +498,7 @@ def main():
 
     modules = (
         "ui/names.html", "js/floating.js", "ui/dialog.css", "ui/bridge.js", "ui/base.css", "ui/names.css", "ui/names.js",
-        "ui/match.html", "ui/match.css", "ui/match.js",
+        "ui/match.html", "ui/match.css", "ui/match-columns.js", "ui/match.js",
         "js/input.js", "js/match.js", "js/names.js", "js/pinyin.js", "js/samples.js",
     )
 

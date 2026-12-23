@@ -49,10 +49,18 @@
         ["sourceHeader", "targetHeader"].forEach(click);
         get("source2").value = "2";
         get("source2").onchange();
+        click("addKey");
+        document.querySelectorAll("#targetKeys select")[2].value = "2";
+        document.querySelectorAll("#sourceKeys select")[2].value = "3";
+        click("addExtraCol");
+        document.querySelector("#extraCols select").value = "4";
         fill("aliases", "青川市教育局\t教局");
         click("preview");
         check(get("filter").value === "review", "跨表匹配优先待核实");
       }
+      check(document.querySelectorAll("#targetKeys select")[2].value === "2" &&
+        document.querySelectorAll("#sourceKeys select")[2].value === "3", "恢复第三个匹配条件");
+      check(document.querySelector("#extraCols select").value === "4", "恢复追加提取列");
       check(get("filter").value === "review", "恢复筛选");
       check(get("body").rows.length === 1, "当前可见行");
       check(get("aliases").value.indexOf("教局") >= 0, "恢复别名");
@@ -107,7 +115,7 @@
         check(value === (round === 3 ? "青中\n远帆公司" : "青河中路社区\n青山中街社区\n"), "同名、通知和末尾空行");
       } else {
         check(value.split("\n").length === 2 && value.indexOf("2\t方宁") > 0 &&
-          value.split("\n")[0].split("\t").length === 6, "含表头的筛选结果");
+          value.split("\n")[0] === "待查序号\t姓名\t单位\t编号\t状态\t来源序号\t职务\t组别", "含表头的筛选结果");
       }
       if (round === 1) {
         click("resume");
@@ -348,9 +356,19 @@
       if (get("priority").checked) click("priority");
       click("pickSecond");
     } else {
+      var range = root.wps.Application.Selection;
+      range.Worksheet.Parent = { Name: "虚构名单.xlsx" };
+      click("pickFirst");
+      range.Row = 13;
+      click("appendFirst");
+      check(get("first").value === "青中\n青中\n", "错行拒绝追加");
+      range.Row = 12;
+      range.Address = "C12:C14";
+      click("appendFirst");
+      check(get("first").value === "青中\t青中\n青中\t青中\n\t", "追加不连续列并保留末行");
       click("priority");
-      fill("first", "姓名\t单位\n林禾\t教局\n方宁\t甲局");
-      fill("second", "单位\t姓名\t职务\n青川市教育局\t林禾\t主任");
+      fill("first", "姓名\t单位\t编号\n林禾\t教局\t01\n方宁\t甲局\t02");
+      fill("second", "单位\t姓名\t职务\t人员编号\t组别\n青川市教育局\t林禾\t主任\t01\t一组");
     }
     var first = get("first").getBoundingClientRect(), second = get("second").getBoundingClientRect();
     check(first.width > 0 && first.right <= second.left + 1 && first.top === second.top, "左右并排");

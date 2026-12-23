@@ -106,7 +106,7 @@
     if (single && width !== 1) throw new Error("请只选一列名称，不含表头。");
     if (range.Rows.Count > 10000) throw new Error("请分批选择，每次最多 10000 行。");
     var rows = range.Value2;
-    if (single && range.Rows.Count === 1 && !Array.isArray(rows)) rows = [[rows]];
+    if (width === 1 && range.Rows.Count === 1 && !Array.isArray(rows)) rows = [[rows]];
     if (!Array.isArray(rows) || rows.length !== range.Rows.Count) throw new Error("无法读取选区，请复制后粘贴。");
     var lines = rows.map(function (row) {
       if (!Array.isArray(row) || row.length !== width) throw new Error("选区格式有误，请复制后粘贴。");
@@ -124,6 +124,13 @@
       sheet = range.Worksheet && range.Worksheet.Name;
     } catch (ignore) {}
     // 仅侧栏保留原选区的引用，不能把宿主对象传给浮窗。
+    if (capture) capture.address = address;
+    if (capture && sheet) {
+      try {
+        var book = range.Worksheet.Parent || app.ActiveWorkbook;
+        if (book && book.Name) capture.origin = JSON.stringify([String(book.FullName || book.Name), String(sheet)]);
+      } catch (ignore) {}
+    }
     if (capture && address) {
       try {
         var source = range.Worksheet;
@@ -138,6 +145,48 @@
       } catch (ignore) {}
     }
     return { values: lines, start: row, label: (sheet ? sheet + "!" : "") + (address || lines.length + " 行") };
+  }
+  function appendColumn(base, next) {
+    if (!base || !base.origin || base.origin !== next.origin) {
+      throw new Error("请先读取本栏数据，再从同一工作簿的同一工作表追加列。");
+    }
+    var a = base.data, b = next.data;
+    if (!a.start || a.start !== b.start || a.values.length !== b.values.length) {
+      throw new Error("起止行不一致或无法确认，请重新选择与原区域相同的行范围。");
+    }
+    if (b.values.some(function (line) { return line.indexOf("\t") >= 0; })) {
+      throw new Error("每次只能追加一列，请重新框选。");
+    }
+    return { origin: base.origin, locate: null, data: {
+      start: a.start, label: a.label + "、" + b.label,
+      values: a.values.map(function (line, i) { return line + "\t" + b.values[i]; })
+    } };
+  }
+  // 单列模式按本表内的行位置对齐。粘贴列没有工作表坐标，只能核对行数。
+  function checkColumns(columns, label) {
+    var anchor, used = Object.create(null);
+    columns.forEach(function (column, i) {
+      if (!column) throw new Error(label + "第 " + (i + 1) + " 列尚未选择，请读取或粘贴。");
+      if (column.data.values.length !== columns[0].data.values.length) {
+        throw new Error(label + "第 " + (i + 1) + " 列行数不一致，请选择相同的行范围。");
+      }
+      if (column.pasted) return;
+      if (anchor && (!anchor.origin || anchor.origin !== column.origin || !anchor.data.start ||
+          anchor.data.start !== column.data.start)) {
+        throw new Error(label + "请从同一工作表选择起止行相同的列。可清空原列后重新选择。");
+      }
+      if (column.address && used[column.address]) throw new Error(label + "重复选择了 " + column.address + "，请改选其他列。");
+      if (column.address) used[column.address] = true;
+      anchor = column;
+    });
+  }
+  function projectColumns(columns, header, label) {
+    checkColumns(columns, label);
+    var start = header ? 1 : 0;
+    if (columns[0].data.values.length <= start) throw new Error(label + "没有数据行，请检查首行表头设置。");
+    return columns[0].data.values.slice(start).map(function (_, i) {
+      return columns.map(function (column) { return column.data.values[i + start]; });
+    });
   }
   function captureSelection(host, minimum, single) {
     var capture = { locate: null };
@@ -309,7 +358,8 @@
   root.TableInput = {
     windowSources: windowSources, activateSource: activateSource, captureWindow: captureWindow,
     parse: parse, parseCsv: parseCsv, parseDelimited: parseDelimited, asText: asText,
-    project: project, rangeAddress: rangeAddress, captureSelection: captureSelection,
+    checkColumns: checkColumns, projectColumns: projectColumns,
+    project: project, appendColumn: appendColumn, rangeAddress: rangeAddress, captureSelection: captureSelection,
     selection: selection, listColumn: listColumn, nameColumn: nameColumn,
     workbookSheets: workbookSheets, readSheet: readSheet, readSelectionTable: readSelectionTable,
     isNotice: isNotice, extractNames: extractNames

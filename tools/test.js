@@ -56,6 +56,25 @@ check(TableInput.project("甲\t张三\t", [1,0,2], false, "来源名单"), [["�
 expectError(function () { TableInput.project("甲\t乙", [1,1], false, "名单"); }, "同一列");
 expectError(function () { TableInput.project("甲\t乙", [0,-1], false, "名单"); }, "选齐");
 expectError(function () { TableInput.project("甲\t乙\n一\t二\n三", [0,1], true, "来源名单"); }, "来源名单第 3 行");
+(function () {
+  var items = TableMatch.previewFields([["P1"], [""], ["P2"], ["P3"]], [["P1", 1], ["P1", 2], ["", 3], ["P2", 0]], [], 1);
+  check(items[0], {status: "多条待核实", hits: [0, 1], values: null});
+  check(items[1].status, "缺少匹配字段");
+  check(items[2].values, [0]);
+  check(items[3].status, "未找到");
+  check(TableMatch.previewFields([["P1", "东", "甲"]], [["P1", "东", "乙", 2], ["P1", "东", "甲", 3]], [], 3)[0].hits, [1]);
+  function column(start, sheet, values) {
+    return TableInput.captureSelection({Application: {Selection: {
+      Worksheet: {Name: sheet, Parent: {Name: "示例.xlsx"}}, Row: start, Columns: {Count: 1},
+      Rows: {Count: values.length}, Value2: values.map(function (v) { return [v]; })
+    }}}, 1, false);
+  }
+  var base = column(2, "表一", ["P1", "", "P2"]);
+  check(TableInput.appendColumn(base, column(2, "表一", [0, "", 2])).data.values, ["P1\t0", "\t", "P2\t2"]);
+  expectError(function () { TableInput.appendColumn(base, column(3, "表一", [1, 2, 3])); }, "起止行");
+  expectError(function () { TableInput.appendColumn(base, column(2, "表二", [1, 2, 3])); }, "同一工作表");
+  check(base.data.values, ["P1", "", "P2"]);
+})();
 var fields = {};
 function Option(text, value) { this.text = text; this.value = value; }
 var document = {getElementById:function (id) {return fields[id] || (fields[id] = {value:"",options:[],add:function (option) {this.options.push(option);}});}};
@@ -90,7 +109,7 @@ check(fields.pages.hidden, true);
 check(candidateCells.map(function (c) {return c.textContent;}), ["5","王芳","市人社局","副科长"]);
 fields.copy.onclick();
 check(fields.manual.value, "待查序号\t姓名\t单位\t状态\t来源序号\t提取列\n3\t王芳\t市人社局\t多条待核实\t4、5\t\n4\t赵云\t市教育局\t未找到\t\t");
-show("缺少姓名或单位");
+show("缺少匹配字段");
 check(fields.candidates.hidden, true);
 check(fields.manual.value, "");
 check(fields.copy.disabled, true);
@@ -264,7 +283,7 @@ eval(read("tools/test_names.js"));
   new Function("window", read("addin/js/floating.js") + read("addin/js/ribbon.js"))(window);
   window.ribbon.OnNames();
   window.ribbon.OnMatch();
-  check(dialogs, ["file:///test/ui/dock.html?floating&dialog#names", "file:///test/ui/dock.html?floating&dialog#match"]);
+  check(dialogs, ["file:///test/ui/dock.html?floating&dialog#names", "file:///test/ui/match.html?dialog"]);
   check(window.ribbon.GetImage({ Id: "staNames" }), "images/names.png");
   check(window.ribbon.GetImage({ Id: "staMatch" }), "images/match.png");
   check(window.ribbon.GetImage({ Id: "staMerge" }), "images/merge.png");
@@ -314,21 +333,21 @@ eval(read("tools/test_names.js"));
   paneHost.ribbon.OnNames();
   paneHost.ribbon.OnMatch();
   check(createdPanes[1].url, "file:///test/ui/dock.html#names");
-  check(createdPanes[2].url, "file:///test/ui/dock.html#match");
-  check(createdPanes[1].Visible, false);
+  check(createdPanes[2].url, "file:///test/ui/match.html");
+  check(createdPanes[1].Visible, true);
   paneHost.ribbon.OnNames();
   check(createdPanes.length, 3);
   check(createdPanes[1].Visible, true);
-  check(createdPanes[2].Visible, false);
-  check(overlapping, false);
-  check(createdPanes.every(function (p) { return !("Width" in p); }), true);
+  check(createdPanes[2].DockPosition, 4);
+  check(overlapping, true);
+  check(createdPanes.slice(0, 2).every(function (p) { return !("Width" in p); }), true);
   createdPanes[1].Width = 566;
   paneHost.ribbon.OnMatch();
   paneHost.ribbon.OnNames();
   check(createdPanes[1].Width, 566);
   paneHost.ribbon.OnClean();
   check(createdPanes[1].Visible, true);
-  check(createdPanes[3], { url: "file:///test/ui/clean.html", title: "数据清洗",
+  check(createdPanes[4], { url: "file:///test/ui/clean.html", title: "数据清洗",
     Visible: true, DockPosition: 4, Width: 1100, Height: 740 });
   var removed = 0, args = [];
   panelWindow.location.href = "file:///test/ui/panel.html#inspect";
@@ -361,17 +380,167 @@ eval(read("tools/test_names.js"));
   var mac = centered("MacIntel", { Left: 100, Top: 50, Width: 1200, Height: 800 },
     "file:///test/ui/dock.html?floating#names", 1080, 700);
   check(mac.calls, [["file:///test/ui/dock.html?floating&dialog#names", "名称标准化", 900, 680,
-    false, true, 2, "", 0, true, false, 250, 96]]);
+    false, true, 2, "", 0, true, false, -1, -1]]);
   check(mac.visible, true);
   var small = centered("MacIntel", { Left: 0, Top: 0, Width: 800, Height: 600 },
     "file:///test/ui/panel.html#inspect", 440, 420);
   check(small.calls[0], ["file:///test/ui/panel.html?dialog#inspect", "名称标准化", 440, 420,
-    false, true, 2, "", 0, true, false, 180, 76]);
+    false, true, 2, "", 0, true, false, -1, -1]);
+  var movedMac = centered("MacIntel", { get Left() { throw new Error("不读取全局位置"); }, Width: 790, Height: 600 },
+    "file:///test/ui/match.html", 980, 700);
+  check(movedMac.calls[0].slice(2, 4), [758, 540]);
+  check(movedMac.calls[0].slice(-2), [-1, -1]);
   var win = centered("Win32", { Left: 0, Top: 0, Width: 1920, Height: 1080 },
     "file:///test/ui/clean.html", 1100, 740);
   check(win.calls[0], ["file:///test/ui/clean.html?dialog", "名称标准化", 900, 680,
-    false, true, 2, "", 0, true, false, 510, 200]);
+    false, true, 2, "", 0, true, false, -1, -1]);
+  var offsetWin = centered("Win32", { Left: -1360, Top: 85, Width: 1024, Height: 720 },
+    "file:///test/ui/match.html", 980, 700);
+  check(offsetWin.calls[0].slice(-2), [-1, -1]);
+  (function () {
+    var calls = [], timers = {}, sequence = 0, current;
+    var opener = { Visible: true, WindowState: -4143, Activate: function () { calls.push("打开时的工作簿"); } };
+    var other = { Visible: true, Activate: function () { calls.push("后方窗口"); } };
+    var app = { get ActiveWindow() { return current; }, get Selection() { throw new Error("不应读取选区"); } };
+    var root = { navigator: { platform: "Win32" },
+      setInterval: function (fn) { timers[++sequence] = fn; return sequence; },
+      clearInterval: function (id) { delete timers[id]; } };
+    var host = { Application: app, CreateWebDialog: function () {
+      return { Visible: false };
+    } };
+    new Function("window", read("addin/js/floating.js"))(root);
+    function open() {
+      current = opener;
+      return root.TableFloating.open(host, "file:///test/ui/match.html", "跨表匹配", 980, 700);
+    }
+    function tick() { Object.keys(timers).forEach(function (id) { if (timers[id]) timers[id](); }); }
+    var first = open();
+    first.Visible = undefined;
+    tick();
+    check(calls, []);
+    current = other;
+    first.Visible = false;
+    tick(); tick();
+    check(calls, ["打开时的工作簿"]);
+    check(Object.keys(timers).length, 0);
+    var hidden = open();
+    opener.Visible = false;
+    hidden.Visible = false;
+    tick();
+    opener.Visible = true;
+    var minimized = open();
+    opener.WindowState = -4140;
+    minimized.Visible = false;
+    tick();
+    opener.WindowState = -4143;
+    check(calls.length, 1);
+    var older = open(), newer = open();
+    older.Visible = false;
+    tick();
+    check(calls.length, 1);
+    Object.defineProperty(newer, "Visible", { get: function () { throw new Error("窗口已释放"); } });
+    tick(); tick();
+    check(calls.length, 2);
+    check(Object.keys(timers).length, 0);
+    var released = open();
+    root.TableFloating.dispose(released);
+    tick(); tick();
+    check(calls.length, 3);
+    check(Object.keys(timers).length, 0);
+    var fallbackUrl, onHide, onUnload, finishClose, order = [];
+    var legacyHost = { Application: app, ShowDialog: function (url) { fallbackUrl = url; } };
+    root.TableFloating.open(legacyHost, "file:///test/ui/match.html#review-123", "跨表匹配", 980, 700);
+    check(fallbackUrl, "file:///test/ui/match.html?dialog#review-123");
+    var legacy = { navigator: root.navigator, wps: legacyHost, location: { search: "?dialog" },
+      document: { body: { classList: { add: function () {} } }, querySelectorAll: function () { return []; },
+        getElementById: function () { return null; }, querySelector: function () { return null; } },
+      setTimeout: function (fn) { finishClose = fn; }, close: function () { order.push("关闭"); },
+      addEventListener: function (event, callback) {
+        if (event === "pagehide") onHide = callback;
+        if (event === "beforeunload") onUnload = callback;
+      } };
+    app.Activate = function () { order.push("WPS 前台"); };
+    opener.SetFocus = function () { order.push("工作簿焦点"); };
+    new Function("window", read("addin/js/floating.js"))(legacy);
+    var signals = [];
+    legacy.location.search = "?dialog&returnTo=9-8-7-6";
+    legacy.BroadcastChannel = function (name) {
+      this.postMessage = function (value) { signals.push([name, value]); };
+      this.close = function () {};
+    };
+    current = other;
+    onUnload(); onHide();
+    check(signals, [["table-close-9-8-7-6", "closed"]]);
+    check(order, ["WPS 前台", "工作簿焦点"]);
+    check(calls[3], "打开时的工作簿");
+    check(calls.length, 4);
+    current = opener;
+    order = [];
+    new Function("window", read("addin/js/floating.js"))(legacy);
+    legacy.TableFloating.closeDialog();
+    legacy.TableFloating.closeDialog();
+    check(order, ["WPS 前台", "工作簿焦点"]);
+    finishClose(); onUnload(); onHide();
+    check(signals.length, 2);
+    check(order, ["WPS 前台", "工作簿焦点", "关闭"]);
+  })();
   check(window.TableFloating.dialogUrl("file:///a.html?dialog#x"), "file:///a.html?dialog#x");
+  (function () {
+    var args, called = [], after, ports = [], n = 0, children = 0;
+    var app = {
+      Activate: function () { called.push("WPS"); },
+      ActiveWorkbook: { Activate: function () { called.push("表格"); } },
+      ActiveWindow: { Visible: true, Activate: function () { called.push("窗口"); } }
+    };
+    var winRoot = { navigator: { platform: "Win32" },
+      crypto: { getRandomValues: function () { return [1, 2, 3, ++n]; } },
+      BroadcastChannel: function (name) {
+        this.name = name;
+        this.close = function () { this.closed = true; };
+        ports.push(this);
+      },
+      setTimeout: function (cb, ms) { check(ms, 150); after = cb; }
+    };
+    var host = { Application: app,
+      CreateWebDialog: function () { children++; return { Visible: false }; },
+      ShowDialog: function () { args = Array.prototype.slice.call(arguments); }
+    };
+    new Function("window", read("addin/js/floating.js"))(winRoot);
+    function launch() { return winRoot.TableFloating.open(host, "file:///ui/match.html#review-12", "跨表匹配", 980, 700); }
+    check(launch(), true);
+    check(children, 0);
+    check(args, ["file:///ui/match.html?dialog&returnTo=1-2-3-1#review-12", "跨表匹配", 900, 680,
+      false, true, 2, "", 0, true, false, true]);
+    // 非关闭消息不能请求激活或安排回焦。
+    check(after, undefined);
+    check(called, []);
+    ports[0].onmessage({ data: "selectionchange" });
+    check(after, undefined);
+    check(ports[0].name, "table-close-1-2-3-1");
+    ports[0].onmessage({ data: "ready" });
+    check(called, []);
+    ports[0].onmessage({ data: "closed" });
+    check(called, ["WPS", "表格", "窗口"]);
+    check(ports[0].closed, true);
+    after();
+    check(called.length, 6);
+    launch();
+    ports[1].onmessage({ data: "closed" });
+    launch();
+    after();
+    check(called.length, 9);
+    launch();
+    check(ports[2].closed, true);
+    ports[2].onmessage({ data: "closed" });
+    check(called.length, 9);
+    host.ShowDialog = function () { return false; };
+    check(launch().Visible, true);
+    check(children, 1);
+    check(ports[4].closed, true);
+    host.ShowDialog = function () { throw new Error("仅支持旧签名"); };
+    check(launch().Visible, true);
+    check(children, 2);
+  })();
   var hiddenDialog = { get Visible() { return false; }, set Visible(value) {},
     Delete: function () { hiddenDialog.deleted = true; } };
   var fallbackHost = { CreateWebDialog: function () { return hiddenDialog; },
@@ -397,7 +566,7 @@ eval(read("tools/test_names.js"));
     return log;
   }
   check(sizeOrder("MacIntel"), [4, 1100, 740, true]);
-  check(sizeOrder("Win32"), [4, true, 1100, 740]);
+  check(sizeOrder("Win32"), [4, true, 900, 680]);
   var events = [], fallback = 0;
   var winHost = { navigator: { platform: "Win32" }, location: paneHost.location, wps: {
     CreateTaskPane: function () {
@@ -415,11 +584,11 @@ eval(read("tools/test_names.js"));
   winHost.ribbon.OnNames();
   check(events, [true, 460]);
   winHost.ribbon.OnMatch();
-  check(events, [true, 460, false, true]);
+  check(events, [true, 460]);
   check(fallback, 1);
   window.wps.CreateTaskPane = function () { throw new Error("无侧栏"); };
   window.ribbon.OnMatch();
-  check(dialogs[dialogs.length - 1], "file:///test/ui/dock.html?floating&dialog#match");
+  check(dialogs[dialogs.length - 1], "file:///test/ui/match.html?dialog");
 })();
 (function () {
   var text = "参加会议的单位有青中、青西社区、市委办、市府办、建投、城投、云杉建筑公司，请各单位按时参加。";

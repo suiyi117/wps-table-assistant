@@ -10,8 +10,8 @@
             supertip="适合整理单位名称，或把整段通知里的简称换成标准全称。左边放标准名称表，右边放待整理内容，核对后复制结果列，单次最多 10,000 行。"/>
           <button id="staMatch" label="跨表匹配" size="large"
             getImage="ribbon.GetImage" onAction="ribbon.OnMatch"
-            screentip="按姓名和单位从另一张表取信息"
-            supertip="适合根据姓名和单位，从来源表查找职务等列（可追加多列）。重名、缺项和没找到的记录会单独标出，不会自动乱填。"/>
+            screentip="按一个或多个条件从另一张表取信息"
+            supertip="可按编号单列匹配，也可按姓名和单位联合查找职务等列。重名、缺项和没找到的记录会单独标出，不会自动乱填。"/>
         </group>
         <group id="staSuite" label="名单整理">
           <button id="staMerge" label="表格汇总" size="large"

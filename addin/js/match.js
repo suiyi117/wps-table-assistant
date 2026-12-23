@@ -20,13 +20,18 @@
     return map;
   }
 
-  function preview(target, source, aliases) {
-    var map = dictionary(aliases);
+  function previewFields(target, source, aliases, count) {
+    if (!(count >= 1 && count % 1 === 0)) throw new Error("请至少选择一个匹配条件。");
+    var map = dictionary(aliases || []);
     var index = Object.create(null);
     function key(row) {
-      var person = clean(row[0]), unit = clean(row[1]);
-      if (!person || !unit) return null;
-      return JSON.stringify([person, map[unit] || unit]);
+      var parts = [];
+      for (var i = 0; i < count; i++) {
+        var value = clean(row[i]);
+        if (!value) return null;
+        parts.push(i === 1 && map[value] || value);
+      }
+      return JSON.stringify(parts);
     }
     source.forEach(function (row, i) {
       var id = key(row);
@@ -36,35 +41,23 @@
       var id = key(row), hits = index[id] || [];
       var match = hits.length === 1 ? source[hits[0]] : null;
       var status;
-      if (!id) status = "缺少姓名或单位";
+      if (!id) status = "缺少匹配字段";
       else if (!hits.length) status = "未找到";
       else if (!match) status = "多条待核实";
-      else status = clean(row[1]) === clean(match[1]) ? "唯一匹配" : "别名匹配";
-      return { status: status, hits: hits, value: match ? match[2] : null };
+      else status = count > 1 && clean(row[1]) !== clean(match[1]) ? "别名匹配" : "唯一匹配";
+      return { status: status, hits: hits, values: match ? match.slice(count) : null };
     });
   }
   function previewMulti(target, source, aliases) {
-    var map = dictionary(aliases);
-    var index = Object.create(null);
-    function key(row) {
-      var person = clean(row[0]), unit = clean(row[1]);
-      if (!person || !unit) return null;
-      return JSON.stringify([person, map[unit] || unit]);
-    }
-    source.forEach(function (row, i) {
-      var id = key(row);
-      if (id) (index[id] || (index[id] = [])).push(i);
-    });
-    return target.map(function (row) {
-      var id = key(row), hits = index[id] || [];
-      var match = hits.length === 1 ? source[hits[0]] : null;
-      var status;
-      if (!id) status = "缺少姓名或单位";
-      else if (!hits.length) status = "未找到";
-      else if (!match) status = "多条待核实";
-      else status = clean(row[1]) === clean(match[1]) ? "唯一匹配" : "别名匹配";
-      return { status: status, hits: hits, values: match ? match.slice(2) : null };
+    return previewFields(target, source, aliases, 2).map(function (item) {
+      if (item.status === "缺少匹配字段") item.status = "缺少姓名或单位";
+      return item;
     });
   }
-  root.TableMatch = { preview: preview, previewMulti: previewMulti };
+  function preview(target, source, aliases) {
+    return previewMulti(target, source, aliases).map(function (item) {
+      return { status: item.status, hits: item.hits, value: item.values ? item.values[0] : null };
+    });
+  }
+  root.TableMatch = { preview: preview, previewMulti: previewMulti, previewFields: previewFields };
 })(typeof window !== "undefined" ? window : this);
