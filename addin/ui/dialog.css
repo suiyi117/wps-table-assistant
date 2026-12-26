@@ -153,7 +153,7 @@ body.dialog {
 .dialog .mappingGrid .cardHead { min-height: 30px; }
 .dialog #tip { border: 1px solid var(--rule); padding: 6px 9px; color: var(--muted); background: var(--wash); }
 
-/* 名称标准化：各步骤占满可用高度，操作栏固定在底部。 */
+/* 内容标准化：各步骤占满可用高度，操作栏固定在底部。 */
 .dialog #setup, .dialog #extraction {
   flex: 1 1 auto;
   min-height: 0;

@@ -1,4 +1,4 @@
-"""在临时 Chrome 配置内，用两个本地页面模拟 WPS 侧栏与核对浮窗。"""
+"""在临时 Chrome 配置内，用本地页面模拟 WPS 侧栏与内容标准化核对浮窗。"""
 import os
 import shutil
 import time
@@ -15,9 +15,9 @@ def main():
         base = Path(folder)
         for part in ("ui", "js"):
             shutil.copytree(ROOT / "addin" / part, base / part)
-        for name in ("dock", "panel", "merge", "clean", "reconcile", "match", "names"):
+        for name in ("dock", "panel", "clean", "reconcile", "match", "names"):
             page = base / ("ui/" + name + ".html")
-            page.write_text(page.read_text().replace("<body>", "<body><script>window.wps = {};</script>"))
+            page.write_text(page.read_text(encoding="utf-8").replace("<body>", "<body><script>window.wps = {};</script>"), encoding="utf-8")
         for name in ("floating", "sidebar"):
             page = base / ("ui/" + name + ".html")
             shutil.copyfile(ROOT / ("tools/test_" + name + ".html"), page)
@@ -30,22 +30,21 @@ def main():
             if not title.startswith(name.upper() + "_TEST 通过"):
                 raise SystemExit("窗口布局检查失败 " + title)
             print(title, flush=True)
-        for name in ("names", "match"):
+
+        for name in ("names", "dock"):
             shutil.copyfile(ROOT / ("addin/ui/" + name + ".html"), base / ("ui/" + name + ".html"))
-        shutil.copyfile(ROOT / "addin/ui/dock.html", base / "ui/dock.html")
         dock_page = base / "ui/dock.html"
         dock_page.write_text(dock_page.read_text(encoding="utf-8").replace(
             "<body>", "<body><script>window.wps = window.wps || {};</script>"), encoding="utf-8")
         shutil.copyfile(ROOT / "tools/test_dock.js", base / "ui/test.js")
-        for name in ("dock", "names", "match"):
+        for name in ("dock", "names"):
             page = base / ("ui/" + name + ".html")
             body = page.read_text(encoding="utf-8")
             page.write_text(body.replace('<script src="../js/input.js">',
                                          '<script src="test.js"></script><script src="../js/input.js">'),
                             encoding="utf-8")
-        for tool in ("names", "match", "floating-names", "floating-match"):
-            uri = (base / "ui/dock.html").as_uri() + ("?floating&dialog" if "-" in tool else "") + "#" + tool.split("-")[-1]
-            # 跨页面通道需要真实事件循环，虚拟时间会在另一个页面启动前跳过握手期限。
+        for tool in ("names", "floating-names"):
+            uri = (base / "ui/dock.html").as_uri() + ("?floating&dialog" if "-" in tool else "") + "#names"
             log = base / (tool + ".log")
             with log.open("w") as output, subprocess.Popen([
                 CHROME, "--headless", "--no-first-run", "--disable-background-networking",

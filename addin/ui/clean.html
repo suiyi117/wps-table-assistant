@@ -11,126 +11,103 @@
 </head>
 <body>
 <main>
-<header>
-  <div class="brand">
-    <svg class="logo" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-      <rect x="1" y="1" width="26" height="26" rx="7.5" fill="currentColor"/>
-      <path d="M7 8.5h6.5M7 14h5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-      <path d="M7 19.5h3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"/>
-      <path d="m13.5 18.6 2.7 2.7 4.8-6.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
-    <h1>数据清洗</h1>
-    <span class="modeBadge">本地处理 · 只读预览</span>
-  </div>
-  <div class="headerActions">
-    <button type="button" id="demo" class="link">载入四类字段示例</button>
-    <span class="divider" aria-hidden="true"></span>
-    <button type="button" id="clear" class="link danger" title="清空原始数据、参考表与清洗结果（不可撤销）">清空</button>
-  </div>
-</header>
-<div class="content">
-  <p class="intro">统一姓名里的多余空格、单位写法、日期和电话号码格式。先粘贴要清洗的表格，再给每一列选择处理方式，预览确认后复制；拿不准的值会保留原文。</p>
-
-  <section class="panelCard">
-    <div class="cardHead">
-      <label for="rawInput"><span class="stepNo">1</span>粘贴要清洗的表格</label>
-      <span id="inputMeta" class="metaInfo">尚未输入</span>
-      <label class="inlineOpt"><input type="checkbox" id="hasHeader" checked><span>首行为表头</span></label>
-      <button type="button" id="pickSelection" class="soft" hidden>读取当前选区</button>
+  <header>
+    <div class="brand">
+      <svg class="logo" width="24" height="24" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="1" y="1" width="26" height="26" rx="7.5" fill="currentColor"/>
+        <path d="M7 8.5h6.5M7 14h5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        <path d="M7 19.5h3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+        <path d="m13.5 18.6 2.7 2.7 4.8-6.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h1>数据清洗</h1>
+      <span class="modeBadge">选区扫描 · 叠加清洗</span>
     </div>
-    <textarea id="rawInput" placeholder="粘贴制表符分列的表格数据，或在 WPS 中点击「读取当前选区」" spellcheck="false"></textarea>
-    <div id="rulesWrap" class="rulesWrap" hidden>
-      <div class="subTitle">每一列要做什么处理</div>
-      <div id="rulesList" class="rulesList"></div>
+    <div class="headerActions">
+      <button type="button" id="demo" class="link">载入示例</button>
+      <button type="button" id="clear" class="link danger" title="清空当前数据与预览">清空</button>
     </div>
-  </section>
+  </header>
 
-  <section class="panelCard pairCompact">
-    <div class="pairHeading"><span class="stepNo">2</span>可选：单位对照表与标准全称表 <small>不填也能清洗姓名、日期和电话；内容只在本次使用</small></div>
-    <div>
-      <div class="cardHead">
-        <label for="aliases">单位对照表</label>
-        <span class="metaInfo">每行填全称和简称，用制表符分隔（选填）</span>
+  <div class="content">
+    <p class="intro">在表格里选中要清理的一列或多列，点击「扫描当前选区」自动诊断脏数据并预勾规则，可自由叠加组合，结果写入右侧空白列（绝不覆盖原数据）。</p>
+
+    <section class="secCard">
+      <div class="secHead">
+        <h2><span class="stepNo">1</span>读取选区或粘贴数据</h2>
+        <label class="inlineOpt right"><input type="checkbox" id="hasHeader" checked>首行为表头</label>
       </div>
-      <textarea id="aliases" placeholder="例如：青川市教育局	青川教局	市教局" spellcheck="false"></textarea>
-    </div>
-    <div>
-      <div class="cardHead">
-        <label for="standards">标准全称库</label>
-        <span class="metaInfo">每行一个全称，用于推荐接近的单位（选填）</span>
+      <div class="scanBar">
+        <button type="button" id="scanBtn" class="primary" hidden>扫描当前选区</button>
+        <div id="sourceMeta" class="sourceMeta" style="flex:1">尚未读取数据</div>
       </div>
-      <textarea id="standards" placeholder="例如：云城市人民政府办公室" spellcheck="false"></textarea>
-    </div>
-  </section>
+      <details id="pasteDetails" class="pasteBox">
+        <summary>没有 WPS 或想直接测试？点此粘贴表格文本</summary>
+        <textarea id="rawInput" placeholder="粘贴单列或多列制表符分列数据，粘贴后自动扫描问题" spellcheck="false"></textarea>
+      </details>
+    </section>
 
-  <footer class="actionCard">
-    <button type="button" id="preview" class="primary" title="预览清洗建议（Ctrl / ⌘ + Enter）" aria-keyshortcuts="Control+Enter Meta+Enter">预览清洗建议</button>
-    <span id="message" role="status"></span>
-  </footer>
+    <section id="rulesCard" class="secCard" hidden>
+      <div class="secHead">
+        <h2><span class="stepNo">2</span>扫描诊断与叠加规则</h2>
+        <span id="scanMeta" class="metaInfo right"></span>
+      </div>
+      <div id="diagStrip" class="diagStrip"></div>
+      <div id="ruleList" class="ruleList"></div>
+    </section>
 
-  <section id="resultSection" hidden>
-    <div class="panelCard">
-      <div class="toolbar">
-        <h2><span class="stepNo">3</span>清洗对照：哪些会改、哪些保留</h2>
-        <div id="diffFilters" class="segmented" role="group" aria-label="筛选清洗项">
+    <section id="diffCard" class="secCard" hidden>
+      <div class="secHead">
+        <h2><span class="stepNo">3</span>改动与歧义预览</h2>
+        <div id="diffFilters" class="segmented compact right" role="group" aria-label="筛选差异">
           <button type="button" id="dfAll" data-mode="all" aria-pressed="true">全部</button>
           <button type="button" id="dfApplied" data-mode="applied" aria-pressed="false">将应用</button>
-          <button type="button" id="dfAmbiguous" data-mode="ambiguous" aria-pressed="false">歧义保留</button>
+          <button type="button" id="dfAmbiguous" data-mode="ambiguous" aria-pressed="false">歧义</button>
           <button type="button" id="dfExcluded" data-mode="excluded" aria-pressed="false">已排除</button>
         </div>
-        <span id="diffSummary" class="metaInfo right" role="status"></span>
       </div>
-      <div class="results">
+      <div id="diffSummary" class="metaInfo" role="status"></div>
+      <div class="diffWrap">
         <table>
           <thead>
             <tr>
-              <th>原行号</th>
-              <th>列名</th>
-              <th>原值</th>
-              <th>建议值</th>
+              <th>行</th>
+              <th>列</th>
+              <th>原值 → 建议值</th>
               <th>原因</th>
-              <th>状态</th>
               <th>操作</th>
             </tr>
           </thead>
           <tbody id="diffBody"></tbody>
         </table>
       </div>
-    </div>
-
-    <div class="panelCard">
-      <div class="toolbar">
-        <h2><span class="stepNo">4</span>清洗后的表格</h2>
-        <span id="tableInfo" class="metaInfo">保留原始数据不变，仅对已确认且未排除项生效</span>
-        <div class="toolbarActions">
-          <button type="button" id="copyClean" class="soft">复制清洗后表格（含表头）</button>
-          <button type="button" id="toReconcile" class="primary">送到双向核对 →</button>
-        </div>
-      </div>
-      <div id="copyStatus" role="status"></div>
-      <textarea id="manual" readonly hidden aria-label="手动复制清洗结果" spellcheck="false"></textarea>
-      <div class="results">
-        <table>
-          <thead><tr id="cleanHead"></tr></thead>
-          <tbody id="cleanBody"></tbody>
-        </table>
-      </div>
-      <div id="cleanPages" class="pager" hidden>
+      <div id="diffPager" class="pager" hidden>
         <button type="button" id="prevPage">上一页</button>
-        <span id="pageInfo" role="status"></span>
+        <span id="pageInfo"></span>
         <button type="button" id="nextPage">下一页</button>
-        <small id="copyAllHint"></small>
       </div>
+      <div id="targetBar" class="targetBar" hidden>
+        <span>写入空白列：<strong id="targetAddr">自动探测右侧空白列</strong></span>
+        <button type="button" id="pickOut" class="soft">改选起点</button>
+      </div>
+    </section>
+  </div>
+
+  <footer class="footBar">
+    <div class="footBtns">
+      <button type="button" id="writeBtn" class="primary" disabled>写入右侧空白列</button>
+      <button type="button" id="copyBtn" class="soft" disabled>复制清洗结果</button>
+      <button type="button" id="undoBtn" class="link" hidden>↶ 撤回写入</button>
     </div>
-  </section>
-</div>
+    <div id="statusMsg" role="status"></div>
+    <textarea id="manual" readonly hidden aria-label="手动复制清洗结果" spellcheck="false"></textarea>
+  </footer>
 </main>
-<script src="../js/floating.js"></script>
-<script src="../js/input.js"></script>
-<script src="../js/pinyin.js"></script>
-<script src="../js/names.js"></script>
+<script src="../js/formula.js"></script>
 <script src="../js/clean.js"></script>
-<script src="bridge.js"></script>
+<script src="../js/input.js"></script>
+<script src="../js/writer.js"></script>
+<script src="../js/floating.js"></script>
+<script src="range-picker.js"></script>
 <script src="clean.js"></script>
 </body>
 </html>

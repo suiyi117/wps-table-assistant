@@ -3,48 +3,53 @@
   <ribbon startFromScratch="false">
     <tabs>
       <tab id="staTab" label="表格助手">
-        <group id="staTools" label="核心工具">
-          <button id="staNames" label="名称标准化" size="large"
+        <group id="staNormalize" label="规范整理">
+          <button id="staNames" label="内容标准化" size="large"
             getImage="ribbon.GetImage" onAction="ribbon.OnNames"
-            screentip="把简称、错字统一成标准全称"
-            supertip="适合整理单位名称，或把整段通知里的简称换成标准全称。左边放标准名称表，右边放待整理内容，核对后复制结果列，单次最多 10,000 行。"/>
-          <button id="staMatch" label="跨表匹配" size="large"
-            getImage="ribbon.GetImage" onAction="ribbon.OnMatch"
-            screentip="按一个或多个条件从另一张表取信息"
-            supertip="可按编号单列匹配，也可按姓名和单位联合查找职务等列。重名、缺项和没找到的记录会单独标出，不会自动乱填。"/>
-        </group>
-        <group id="staSuite" label="名单整理">
-          <button id="staMerge" label="表格汇总" size="large"
-            getImage="ribbon.GetImage" onAction="ribbon.OnMerge"
-            screentip="把多张上报表合成一张总表"
-            supertip="可处理模板相同、列顺序不同或表头不同的表格。每行保留来源文件、工作表和原行号，不修改原工作簿。"/>
+            screentip="按标准清单把简称、错字统一为标准值"
+            supertip="适用于单位、地名、项目、品名、岗位、分类等任意文本内容，也支持从整段通知中提取名称。核对后可一键写入空白列或复制。"/>
           <button id="staClean" label="数据清洗" size="large"
             getImage="ribbon.GetImage" onAction="ribbon.OnClean"
-            screentip="统一姓名、单位、日期和电话格式"
-            supertip="按列选择处理方式，先预览原值和建议值。拿不准的值保留原文并提示，可以单独排除某一行。"/>
+            screentip="自动扫描选区脏数据并叠加规则清洗"
+            supertip="在右侧侧边栏直接扫描选中列，可组合去空格、去不可见字符、去单元格换行、全半角转换、日期统一与电话保文本，结果写入空白列。"/>
+        </group>
+        <group id="staFormulas" label="公式关联">
+          <button id="staMatch" label="跨表匹配" size="large"
+            getImage="ribbon.GetImage" onAction="ribbon.OnMatch"
+            screentip="可视化生成跨表/跨工作簿原生取数公式"
+            supertip="拾取条件列与返回列地址，自动生成全版本兼容的原生标准公式并写入空白列。默认安全防重（缺项、未找到、多条待核实明确标出），跨电脑零插件依赖。"/>
           <button id="staReconcile" label="双向核对" size="large"
             getImage="ribbon.GetImage" onAction="ribbon.OnReconcile"
-            screentip="对比应报和实报名单，找漏报、新增与变化"
-            supertip="先选靠什么认出同一个人（如姓名 + 单位），再选要比较的信息。区分缺项、重复、未报名、新增待确认和信息变化。"/>
+            screentip="在两张表右侧原位写入动态核对与差异公式"
+            supertip="配置表 A 与表 B 的身份字段和比较字段，原位生成动态状态、差异说明公式及可选统计汇总块，原表修改后两边实时刷新。"/>
+        </group>
+        <group id="staQuick" label="快捷操作">
+          <button id="staQuickTrim" label="一键去空白" size="normal"
+            getImage="ribbon.GetImage" onAction="ribbon.OnQuickTrim"
+            screentip="清除选中列空格与不可见字符并写入相邻空白列"
+            supertip="不覆盖原列，自动将清理后的单列结果写入紧邻右侧的空白列，支持撤回写入。"/>
+          <button id="staHighlight" label="高亮异常" size="normal"
+            getImage="ribbon.GetImage" onAction="ribbon.OnHighlightExceptions"
+            screentip="为选中公式结果列添加动态条件格式标色"
+            supertip="自动标色未找到、仅A表、缺项、多条待核实、重复与有差异；修复数据后底色自动消退，可点击撤回写入清除。"/>
+          <button id="staFreeze" label="公式转纯值" size="normal"
+            getImage="ribbon.GetImage" onAction="ribbon.OnFreezeFormulas"
+            screentip="将当前选区内的公式原地固化为纯值"
+            supertip="仅替换含公式的单元格并保留原公式快照，便于归档发送，支持撤回写入还原原公式。"/>
+          <button id="staUndo" label="撤回写入" size="normal"
+            getImage="ribbon.GetImage" onAction="ribbon.OnUndoWrite"
+            screentip="撤回最近一次由表格助手执行的写表操作"
+            supertip="弥补 WPS 插件写表清空系统 Ctrl+Z 的限制，即使关闭了侧边栏也可在此一键还原上次写入。"/>
         </group>
         <group id="staHelp" label="帮助">
-          <button id="staPanel" label="工作台" size="normal"
-            getImage="ribbon.GetImage" onAction="ribbon.OnPanel"
-            screentip="显示或隐藏表格助手工作台"
-            supertip="集中选择全部工具、检查当前选区并查看使用指南或只读说明。"/>
-          <button id="staInspect" label="检查选区" size="normal"
-            getImage="ribbon.GetImage" onAction="ribbon.OnInspect"
-            screentip="检查当前选区大小与适用工具"
-            supertip="只检查范围、行列数和连续性，不读取单元格正文。"/>
-          <separator id="staSepHelp"/>
           <button id="staGuide" label="使用指南" size="normal"
             getImage="ribbon.GetImage" onAction="ribbon.OnGuide"
-            screentip="查看三步上手和快捷键"
-            supertip="查看选择数据、读取核对、复制结果三个步骤，以及常用键盘快捷键。"/>
+            screentip="查看上手步骤与常用快捷键"
+            supertip="查看四大核心工具的工作顺序、快捷操作说明与键盘快捷键。"/>
           <button id="staVersion" label="关于 开发版" size="normal"
             getImage="ribbon.GetImage" onAction="ribbon.OnBoundary"
-            screentip="查看表格助手版本与只读说明"
-            supertip="查看当前加载项版本，以及只读、不上传和内存处理边界说明。"/>
+            screentip="查看表格助手版本与数据安全边界"
+            supertip="查看当前加载项版本，以及非破坏空白列写入、全局内存撤回与零上传说明。"/>
         </group>
       </tab>
     </tabs>

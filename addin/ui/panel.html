@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>表格助手 · 工作台</title>
+<title>表格助手 · 导航与指南</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="panel.css">
@@ -30,103 +30,101 @@
   </header>
 
   <div class="body">
-    <p class="startHint">从下面选一个最接近手头工作的工具。每个工具里都有「下一步」提示，跟着做就行。</p>
-
-    <section class="card" id="selectionCard" hidden>
-      <div class="cardTop">
-        <span class="sectionTag">当前选区</span>
-        <button type="button" id="inspectSelection" class="soft">检查选区</button>
-      </div>
-      <div id="selectionResult" class="selectionBox">在表格中框选区域后，点击上方按钮查看行数、列数与适用工具（不读取单元格正文）。</div>
-    </section>
+    <p class="startHint">先用「规范整理」把杂乱内容和格式理顺，再用「公式关联」生成 WPS/Excel 原生标准公式动态联动。</p>
 
     <section class="tools" id="tools" aria-label="工具入口">
-      <div class="sectionLabel"><span>常用工具</span><small>只读 · 不上传 · 不改原表</small></div>
+      <div class="sectionLabel"><span>规范整理</span><small>处理公式不擅长的脏数据</small></div>
 
-      <button type="button" class="tool" id="openNames" aria-label="打开名称标准化">
+      <button type="button" class="tool" id="openNames" aria-label="打开内容标准化">
         <span class="toolIcon" aria-hidden="true">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 5h7M4 10h5M4 15h7M4 20h4"/><path d="m14 16 3 3 4-5"/>
           </svg>
         </span>
         <span class="toolBody">
-          <span class="toolTitle"><strong>名称标准化</strong><em class="toolTag">最常用</em></span>
-          <span class="toolDesc">把简称、错字统一成标准全称。左边放标准名称表，右边放待整理的名单或通知，核对后复制结果列。</span>
+          <span class="toolTitle"><strong>内容标准化</strong><em class="toolTag">按标准清单对齐</em></span>
+          <span class="toolDesc">把简称、错字、不同写法或整段通知对齐成标准值（单位、地名、品名、项目、岗位皆适用）。</span>
         </span>
         <span class="toolArrow" aria-hidden="true">›</span>
       </button>
+
+      <button type="button" class="tool" id="openClean" aria-label="打开数据清洗">
+        <span class="toolIcon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h10M4 12h8M4 17h6"/><path d="m15 15 2 2 4-5"/>
+          </svg>
+        </span>
+        <span class="toolBody">
+          <span class="toolTitle"><strong>数据清洗</strong><em class="toolTag softTag">选区扫描</em></span>
+          <span class="toolDesc">自动扫描选区空格、不可见字符、换行、全半角、日期与电话格式，支持规则叠加并写入空白列。</span>
+        </span>
+        <span class="toolArrow" aria-hidden="true">›</span>
+      </button>
+
+      <div class="sectionLabel subLabel"><span>公式关联</span><small>生成标准原生公式 · 跨电脑零依赖</small></div>
 
       <button type="button" class="tool" id="openMatch" aria-label="打开跨表匹配">
         <span class="toolIcon alt" aria-hidden="true">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/>
-            <path d="M6.5 8h0M6.5 12h0M6.5 16h0M17.5 8h0M17.5 12h0M17.5 16h0" stroke-width="2.4"/>
+            <path d="M10 12h4"/>
           </svg>
         </span>
         <span class="toolBody">
-          <span class="toolTitle"><strong>跨表匹配</strong></span>
-          <span class="toolDesc">用编号等单列或多个条件从另一张表取信息。重名、缺项和没找到的记录会单独标出。</span>
+          <span class="toolTitle"><strong>跨表匹配</strong><em class="toolTag">原生公式</em></span>
+          <span class="toolDesc">拾取条件列与返回列，生成安全防重、全版本兼容的跨表/跨簿取数公式，源表变动实时重算。</span>
         </span>
         <span class="toolArrow" aria-hidden="true">›</span>
       </button>
 
-      <button type="button" class="tool featured" id="openWorkflow" aria-label="打开报名全流程串联">
-        <span class="toolIcon" aria-hidden="true">
+      <button type="button" class="tool" id="openReconcile" aria-label="打开双向核对">
+        <span class="toolIcon alt" aria-hidden="true">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="4" width="5" height="16" rx="1.4"/><rect x="9.5" y="4" width="5" height="16" rx="1.4"/><rect x="16" y="4" width="5" height="16" rx="1.4"/>
+            <path d="M5 9h14m-4-4 4 4-4 4M19 15H5m4-4-4 4 4 4"/>
           </svg>
         </span>
         <span class="toolBody">
-          <span class="toolTitle"><strong>报名全流程（串联）</strong><em class="toolTag softTag">一站式</em></span>
-          <span class="toolDesc">把三件事连起来做：先汇总多张表，再清洗格式，最后核对谁报了名。上一步的结果会直接带到下一步。</span>
-          <span class="toolSteps" aria-hidden="true"><span>1 表格汇总</span><i>→</i><span>2 数据清洗</span><i>→</i><span>3 双向核对</span></span>
+          <span class="toolTitle"><strong>双向核对</strong><em class="toolTag">双表原位公式</em></span>
+          <span class="toolDesc">在表 A 与表 B 右侧原位写入动态核对状态、差异说明公式及可选统计汇总块，改表实时更新。</span>
         </span>
         <span class="toolArrow" aria-hidden="true">›</span>
       </button>
-
-      <div class="sectionLabel subLabel"><span>单独使用其中一步</span><small>已有数据可直接打开</small></div>
-      <div class="toolMiniGrid" aria-label="名单整理单项工具">
-        <button type="button" class="toolMini" id="openMerge"><strong>表格汇总</strong><span>多张表合成一张</span><span class="miniArrow" aria-hidden="true">›</span></button>
-        <button type="button" class="toolMini" id="openClean"><strong>数据清洗</strong><span>统一姓名单位日期</span><span class="miniArrow" aria-hidden="true">›</span></button>
-        <button type="button" class="toolMini" id="openReconcile"><strong>双向核对</strong><span>找漏报新增变化</span><span class="miniArrow" aria-hidden="true">›</span></button>
-      </div>
     </section>
 
     <section class="card infoCard" id="infoCard">
       <div class="tabs" role="tablist" aria-label="帮助与说明">
-        <button type="button" id="tabGuide" role="tab" aria-selected="true" aria-controls="guideSection">三步上手</button>
-        <button type="button" id="tabBoundary" role="tab" aria-selected="false" aria-controls="boundarySection">数据安全</button>
+        <button type="button" id="tabGuide" role="tab" aria-selected="true" aria-controls="guideSection">使用指南</button>
+        <button type="button" id="tabBoundary" role="tab" aria-selected="false" aria-controls="boundarySection">安全边界</button>
       </div>
 
       <div id="guideSection" role="tabpanel" aria-labelledby="tabGuide">
         <ol class="guideList">
-          <li><strong>先选好数据</strong>名称标准化选 1 列，不含表头。跨表匹配可带表头，待查至少 1 列，来源至少 2 列。读取后可从同一工作表追加行范围相同的列。</li>
-          <li><strong>再读取或粘贴</strong>点对应栏的「读取选区」，把选区内容读进来；也可以把复制的内容粘贴、拖入或通过文件导入。左右两栏没有先后顺序。</li>
-          <li><strong>核对后复制</strong>按页面提示核对结果，点击复制后粘贴到表格空白列。工具不会改动原表；自动复制失败时可用手动复制框。</li>
+          <li><strong>先理顺脏数据</strong>有标准清单用「内容标准化」统一简称错字；纯格式问题用「数据清洗」选区自动扫描并叠加清洗。</li>
+          <li><strong>再用原生公式关联</strong>用「跨表匹配」或「双向核对」拾取选区地址，直接把标准公式写入空白列，跨表跨簿动态联动、发给未装插件的人也不报 #NAME?。</li>
+          <li><strong>顶部快捷收尾</strong>可用功能区「一键去空白」「高亮异常（动态条件格式）」「公式转纯值」；随时可点「撤回写入」还原上次插件改表。</li>
         </ol>
         <div class="shortcuts">
-          <div class="shortcutRow"><span>查找全称 / 预览</span><kbd>Ctrl / ⌘ + Enter</kbd></div>
-          <div class="shortcutRow"><span>撤销上一步确认</span><kbd>Ctrl / ⌘ + Z</kbd></div>
-          <div class="shortcutRow"><span>关闭选择窗口 / 候选详情</span><kbd>Esc</kbd></div>
+          <div class="shortcutRow"><span>内容标准化 · 查找标准值</span><kbd>Ctrl / ⌘ + Enter</kbd></div>
+          <div class="shortcutRow"><span>内容标准化 · 撤销上一步确认</span><kbd>Ctrl / ⌘ + Z</kbd></div>
+          <div class="shortcutRow"><span>关闭选择弹窗</span><kbd>Esc</kbd></div>
         </div>
       </div>
 
       <div id="boundarySection" role="tabpanel" aria-labelledby="tabBoundary" hidden>
         <ul class="boundaryList">
-          <li><strong>只在你点击时读取</strong>只有点「读取选区」才会读取单元格内容。「检查选区」只查看范围，不读取正文。</li>
-          <li><strong>不修改原表格</strong>全程只读预览，不会向单元格写入、覆盖或新建工作表。</li>
-          <li><strong>不联网上传</strong>简称推荐、拼音纠错和名单核对都在本机内存中完成。</li>
-          <li><strong>关掉窗口就清空</strong>隐藏的侧栏可能保留本批数据，用完后点「清空」；独立浮窗关闭后数据释放。</li>
+          <li><strong>绝不静默覆盖原数据</strong>四大主工具与「一键去空白」均写入空白列（写前逐格防覆盖，遇非空立即拦截并报错地址）。仅「公式转纯值」在确认后原地固化选区内的公式单元格。</li>
+          <li><strong>全局内存撤回栈</strong>由于 WPS 插件写表会清空系统 Ctrl+Z，所有写入与标色均在后台页内存中保留写前快照，关闭侧栏也能点功能区「撤回写入」逐次恢复。</li>
+          <li><strong>保留复制退路</strong>全部工具都支持复制公式或结果手工粘贴（可保留系统原生 Ctrl+Z），无 WPS 时可在浏览器中独立试用。</li>
+          <li><strong>零联网、零持久化</strong>所有匹配、公式生成与撤回快照仅驻留本机内存，不上传也不写入磁盘。</li>
         </ul>
       </div>
     </section>
 
     <div id="panelNotice" role="status" hidden></div>
-    <p class="panelFoot">表格助手 · 处理结果只保留在当前窗口内存中</p>
+    <p class="panelFoot">表格助手 · 本地内存处理 · 零上传</p>
   </div>
 </main>
 <script src="../js/floating.js"></script>
-<script src="../js/input.js"></script>
 <script src="panel.js"></script>
 </body>
 </html>

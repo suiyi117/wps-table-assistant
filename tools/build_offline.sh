@@ -4,30 +4,30 @@
 #   dist/release/wpstableassistant-<版本>-mac.zip
 #   dist/release/wpstableassistant-<版本>-windows.zip
 # 用法：
-#   tools/build_offline.sh 0.4.0
+#   tools/build_offline.sh 0.6.0
 set -eu
 ROOT=${0:A:h:h}
 VERSION=${1:?用法：tools/build_offline.sh 版本号}
 DIST="$ROOT/dist"
 if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  print -u2 "版本号格式应为 主版本.次版本.修订号，例如 0.4.0"
+  print -u2 "版本号格式应为 主版本.次版本.修订号，例如 0.6.0"
   exit 1
 fi
 
 xmllint --noout "$ROOT/addin/ribbon.xml"
 REQUIRED=(
   index.html ribbon.xml
-  js/input.js js/match.js js/names.js js/pinyin.js js/ribbon.js js/floating.js js/samples.js
-  js/merge.js js/clean.js js/reconcile.js
-  ui/bridge.js ui/dialog.css ui/dock.html ui/dock.js ui/dock.css ui/base.css ui/match.css ui/match-columns.js ui/match.html ui/match.js
+  js/formula.js js/input.js js/writer.js js/names.js js/pinyin.js js/clean.js js/ribbon.js js/floating.js js/samples.js
+  ui/bridge.js ui/range-picker.js ui/dialog.css ui/base.css
+  ui/dock.html ui/dock.js ui/dock.css
   ui/names.css ui/names.html ui/names.js
-  ui/merge.css ui/merge.html ui/merge.js
   ui/clean.css ui/clean.html ui/clean.js
+  ui/match.css ui/match.html ui/match.js
   ui/reconcile.css ui/reconcile.html ui/reconcile.js
-  ui/workflow.css ui/workflow.html ui/workflow.js
   ui/panel.css ui/panel.html ui/panel.js
-  images/names.png images/match.png images/merge.png images/clean.png images/reconcile.png
-  images/panel.png images/guide.png images/inspect.png images/info.png
+  images/names.png images/clean.png images/match.png images/reconcile.png
+  images/trim.png images/highlight.png images/freeze.png images/undo.png
+  images/guide.png images/info.png
 )
 for rel in $REQUIRED; do
   [[ -f "$ROOT/addin/$rel" ]] || { print -u2 "缺少前端文件：addin/$rel"; exit 1; }

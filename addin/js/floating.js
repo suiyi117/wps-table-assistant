@@ -223,11 +223,11 @@
       container.insertBefore(dismissButton(doc, "取消", closeTitle), before || null);
       added++;
     }
-    // 四个工具的页脚：主按钮在前，行反向排列；取消紧随主按钮。
-    Array.prototype.forEach.call(doc.querySelectorAll("footer.actionCard"), function (footer) {
+    // 侧边栏降级为独立浮窗时的底部操作栏。
+    Array.prototype.forEach.call(doc.querySelectorAll("footer.actionCard, footer.footBar .footBtns"), function (footer) {
       put(footer, footer.querySelector("#message"));
     });
-    // 名称标准化各步骤的操作栏。
+    // 内容标准化各步骤的操作栏。
     var run = doc.getElementById("run");
     if (run) put(run, run.querySelector(".primary"));
     var extractFoot = doc.querySelector(".extractFoot");

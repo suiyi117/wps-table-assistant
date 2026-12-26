@@ -1,36 +1,50 @@
 (function (root) {
   "use strict";
   function get(id) { return document.getElementById(id); }
-  var names = root.location.hash === "#names";
-  var page = names ? "names" : "match", title = names ? "名称标准化" : "跨表匹配";
+  var title = "内容标准化";
   var host = root.wps, fields = {}, delivered, cancel, revision = 0;
   var review, entries, actions = 0, mode = "all", expanded = -1;
   var manual = get("manual"), status = get("status");
   var origins = {}, editor = "", pins = {}, sourceMenus = {};
   var floating = /[?&]floating(&|$)/.test(root.location.search);
+
   get("standalone").hidden = floating;
-  if (floating) document.querySelector("footer small").textContent = "本地只读 · 关闭浮窗后清空";
+  if (floating) document.querySelector("footer small").textContent = "本地处理 · 关闭浮窗后清空";
   document.body.classList.toggle("floating", floating);
   document.title = get("title").textContent = title;
   get("guideLabel").hidden = !host;
+
+  if (host) {
+    get("writeBlank").hidden = false;
+    get("copy").className = "soft";
+    if (root.TableWriter && typeof root.TableWriter.onUndoChange === "function") {
+      root.TableWriter.onUndoChange(function (has) {
+        get("undoWrite").hidden = !has;
+      });
+    }
+  }
+
+  function hasHeader(id) {
+    return !!get(id + "Header").checked;
+  }
+
   function guide() {
     var missing = !fields.first || !fields.first.text.trim() ? "first" :
       !fields.second || !fields.second.text.trim() ? "second" : "";
     var next = host && get("guide").checked && missing;
     get("pickFirst").classList.toggle("suggested", next === "first");
     get("pickSecond").classList.toggle("suggested", next === "second");
-    var tip = names ? "左侧放标准名称表，右侧放待匹配名单或通知，先填哪一栏都可以。每次一列，不含表头。" : "左侧放待查数据，右侧放匹配字段和要提取的列。读取后可追加不相邻的列。";
+    var tip = "左侧放标准清单，右侧放待整理内容或整段通知（单位、地名、品名、项目、岗位皆适用）。含表头时请勾选「首行为表头」。";
     if (next && get(next + "Label").textContent) {
       tip = "在" + (pins[next] ? "固定窗口" : "当前窗口") + "选中" + get(next + "Label").textContent +
-        (names ? "（单列，不含表头）" : next === "first" ? "（至少一列）" : "（至少两列）") + "，再点「读取选区」。";
-    } else if (!names && !missing && fields.second.text.split("\n")[0].indexOf("\t") < 0) {
-      tip = "来源只有一列。请从同一工作表选择相同行范围，点「追加列」补充提取数据，或粘贴完整来源表。";
+        "（单列），再点「读取选区」。";
     } else if (!missing) {
-      tip = names ? "两栏都准备好了。点下方「查找全称」，两栏无需逐行对齐。" : "两栏都准备好了。点「选列并核对」，再选择匹配条件和提取列。";
+      tip = "两栏都准备好了。点下方「查找标准值」，两栏无需逐行对齐。";
     }
     get("tip").textContent = tip;
   }
   get("guide").onchange = guide;
+
   function expand(id) {
     editor = id;
     get("columns").className = id;
@@ -42,21 +56,18 @@
     });
     if (id) get(id).focus();
   }
-  get("copy").textContent = names ? "复制结果列" : "复制筛选结果（含表头）";
 
   function setStatus(message, success) {
     status.classList.toggle("success", !!success);
     status.textContent = message;
   }
+
   function resetCopy() {
     revision++;
     manual.hidden = true;
     manual.value = "";
     setStatus("");
   }
-  if (names) get("resume").textContent = "展开工作区 ↗";
-  get("resultTitle").hidden = names;
-  get("review").hidden = !names;
 
   function show(result) {
     resetCopy();
@@ -67,16 +78,16 @@
       get("rows").textContent = "";
     }
     delivered = result;
-    get("launch").textContent = names ? "查找全称" : "选列并核对";
+    get("launch").textContent = "查找标准值";
     var returning = !result && get("prepare").hidden;
     get("examples").hidden = get("prepare").hidden = !!result;
     get("delivery").hidden = !result;
     if (returning) fitColumns();
     get("summary").textContent = result && result.summary || "";
   }
+
   function update(id, capture) {
     origins[id] = capture || null;
-    get(id === "first" ? "appendFirst" : "appendSecond").hidden = names || !capture;
     var selection = capture && capture.data;
     var address = get(id + "Locate");
     address.hidden = !selection || !selection.label || !capture.locate;
@@ -87,17 +98,28 @@
     get(id).title = "";
     var text = get(id).value;
     var rows = selection ? selection.values : TableInput.parse(text);
-    fields[id] = { text: text, selection: names && selection ? selection : null };
+    fields[id] = { text: text, selection: selection || null, header: hasHeader(id) };
     get(id === "first" ? "clearFirst" : "clearSecond").hidden = !text && !selection;
+    var isNoticeSecond = id === "second" && !selection && TableInput.isNotice(text);
+    var dataCount = Math.max(0, rows.length - (hasHeader(id) && rows.length > 0 ? 1 : 0));
     get(id + "Info").textContent = !rows.length ? "尚未输入" :
-      (selection && address.hidden && selection.label && selection.label !== rows.length + " 行" ? selection.label + " · " : "") + rows.length + " 行";
+      isNoticeSecond ? "识别到一段通知文字" :
+      (selection && address.hidden && selection.label && selection.label !== rows.length + " 行" ? selection.label + " · " : "") +
+      dataCount + " 行" + (hasHeader(id) && rows.length ? "（已跳过表头）" : "");
     guide();
     get("swap").disabled = !(fields.first && fields.first.text || fields.second && fields.second.text);
-    if (names && fields.second && !fields.second.selection && TableInput.isNotice(fields.second.text)) get("launch").textContent = "提取通知名称 ↗";
-    if (!names && rows.length) {
-      get(id + "Info").textContent += " · " + text.split("\n")[0].split("\t").length + " 列";
+    if (fields.second && !fields.second.selection && TableInput.isNotice(fields.second.text)) {
+      get("launch").textContent = "提取通知内容 ↗";
     }
   }
+
+  ["firstHeader", "secondHeader"].forEach(function (cbId) {
+    get(cbId).onchange = function () {
+      var id = cbId === "firstHeader" ? "first" : "second";
+      update(id, origins[id]);
+    };
+  });
+
   var windowTarget;
   function closeWindows() {
     windowTarget = null;
@@ -109,7 +131,6 @@
   }
   get("windowClose").onclick = closeWindows;
 
-  // 刷新只更新可选项，不能用同名窗口或易变的下标替换已固定的引用。
   function bindSource(id, suffix, label) {
     var list = get("window" + suffix), refresh = get("refresh" + suffix), sources = [];
     list.parentNode.hidden = !host;
@@ -180,13 +201,11 @@
       paint: paint
     };
   }
+
   get("windowApply").onclick = function () {
     var id = windowTarget, text = get("windowText").value, rows = TableInput.parse(text);
-    var minimum = id === "first" || names ? 1 : 2;
-    if (!rows.length || rows.length > 10000 || rows.some(function (row) {
-      return names ? row.length !== 1 : row.join("").trim() && row.length < minimum;
-    })) {
-      setStatus(get(id + "Label").textContent + (names ? "请粘贴单列" : "请粘贴至少 " + minimum + " 列") + "，每批 1 至 10000 行。");
+    if (!rows.length || rows.length > 10000 || rows.some(function (row) { return row.length !== 1; })) {
+      setStatus(get(id + "Label").textContent + "请粘贴单列，每批 1 至 10000 行。");
       return;
     }
     closeWindows();
@@ -194,6 +213,7 @@
     update(id);
     expand("");
   };
+
   function bind(id, label, hint) {
     get(id + "Label").textContent = label;
     get(id + "Expand").title = "展开编辑";
@@ -254,37 +274,38 @@
       get("windowText").focus();
     };
     pick.setAttribute("aria-label", label + "读取选区");
-    function readColumns(append) {
+    pick.onclick = function () {
       try {
-        var capture = pins[id] ? TableInput.captureWindow(host, pins[id], 1, names) :
-          TableInput.captureSelection(host, 1, names);
-        if (append) capture = TableInput.appendColumn(origins[id], capture);
+        var capture = pins[id] ? TableInput.captureWindow(host, pins[id], 1, true) :
+          TableInput.captureSelection(host, 1, true);
         sourceMenus[id].paint(false);
         field.value = capture.data.values.join("\n");
         update(id, capture);
         if (get("guide").checked) expand("");
       } catch (e) { setStatus(label + "读取失败。" + e.message + " 可重新选取或粘贴。"); }
-    }
-    pick.onclick = function () { readColumns(false); };
-    get("append" + suffix).onclick = function () { readColumns(true); };
+    };
     update(id);
   }
-  bind("first", names ? "标准名称库" : "待查名单", names ? "每行粘贴一个全称" : "粘贴待查数据");
-  bind("second", names ? "待匹配名称" : "来源名单", names ? "输入简称或粘贴通知" : "粘贴匹配字段和提取列");
+  bind("first", "标准清单", "每行粘贴一个标准值（单位/品名/地名等）");
+  bind("second", "待整理内容", "输入简称、错字或粘贴整段通知");
 
   get("swap").onclick = function () {
     var first = fields.first.text, origin = origins.first;
+    var h1 = get("firstHeader").checked;
     expand("");
     var pin = pins.first;
     pins.first = pins.second;
     pins.second = pin;
     sourceMenus.first.sync();
     sourceMenus.second.sync();
+    get("firstHeader").checked = get("secondHeader").checked;
+    get("secondHeader").checked = h1;
     get("first").value = fields.second.text;
     get("second").value = first;
     update("first", origins.second);
     update("second", origin);
   };
+
   function resize(percent) {
     var width = get("columns").clientWidth;
     var min = Math.min(50, Math.max(30, Math.ceil(13400 / width)));
@@ -316,23 +337,43 @@
     new root.ResizeObserver(fitColumns).observe(get("columns"));
   }
 
-  function values(field) {
+  function rawValues(field) {
     return field.selection ? field.selection.values :
       TableInput.parse(field.text).map(function (row) { return row[0]; });
   }
+
+  function dataValues(id) {
+    var all = rawValues(fields[id]);
+    return hasHeader(id) && all.length ? all.slice(1) : all;
+  }
+
+  function dataStartRow(id) {
+    var base = fields[id].selection && fields[id].selection.start || 1;
+    return base + (hasHeader(id) ? 1 : 0);
+  }
+
   function startReview(state) {
+    var standards = dataValues("first");
     var inputs = state && state.extracted ? state.draft.split("\n").map(function (s) {
       return s.trim();
-    }).filter(Boolean) : values(fields.second);
+    }).filter(Boolean) : dataValues("second");
+    if (!standards.some(function (s) { return String(s || "").trim(); })) {
+      setStatus("标准清单有效内容为空，请检查是否勾选了首行表头。");
+      return;
+    }
+    if (!inputs.some(function (s) { return String(s || "").trim(); })) {
+      setStatus("待整理内容有效数据为空，请检查是否勾选了首行表头。");
+      return;
+    }
     if (review) review.clear();
-    review = TableNames.createReview(values(fields.first), inputs);
+    review = TableNames.createReview(standards, inputs);
     entries = [];
     review.groups.forEach(function (entry) {
       entry.rows.forEach(function (index) { entries[index] = entry; });
     });
-    if (state) {
+    if (state && state.choices) {
       state.choices.forEach(function (choice, index) {
-        if (choice !== null) review.custom(entries[index], choice, [index]);
+        if (choice !== null && entries[index]) review.custom(entries[index], choice, [index]);
       });
     }
     actions = 0;
@@ -340,6 +381,7 @@
     show({ state: state || { extracted: false, draft: "" } });
     filter("all");
   }
+
   function add(parent, tag, text, style) {
     var el = document.createElement(tag);
     el.textContent = text;
@@ -348,15 +390,17 @@
     parent.appendChild(el);
     return el;
   }
+
   function change(fn) {
     fn();
     actions++;
     expanded = -1;
     render();
   }
+
   function rowView(parent, row, index, pending) {
     var entry = entries[index], list = entry.candidates;
-    var start = fields.second.selection && fields.second.selection.start || 1;
+    var start = delivered && delivered.state && delivered.state.extracted ? 1 : dataStartRow("second");
     var line = add(parent, "div", "", "compare");
     var left = add(line, "span", "", "original");
     add(left, "small", start + index);
@@ -390,20 +434,21 @@
     options.id = "options";
     add(options, "small", "第 " + (start + index) + " 行 · " + row.original);
     list.slice(0, 4).forEach(function (candidate) {
-      if (candidate.warning) add(options, "p", candidate.reason + " · 同音可能是不同名称");
+      if (candidate.warning) add(options, "p", candidate.reason + " · 同音可能是不同内容");
       var select = add(options, "button", candidate.name);
       select.title = candidate.reason;
       select.onclick = function () {
         change(function () { review.confirm(entry, candidate, [index]); });
       };
     });
-    add(options, "button", "保留原名", "link").onclick = function () {
+    add(options, "button", "保留原文", "link").onclick = function () {
       change(function () { review.custom(entry, row.original, [index]); });
     };
     add(options, "button", list.length > 4 ? "查看全部候选 ↗" : "另选或手填 ↗", "link").onclick = function () {
       launch(true, index);
     };
   }
+
   function render() {
     resetCopy();
     var results = review.results(), shown = [], counts = { all: results.length, todo: 0, done: 0 };
@@ -430,10 +475,17 @@
     get("reviewTip").hidden = !get("unique").hidden;
     get("unique").textContent = "确认唯一项 " + unique;
     get("undo").disabled = !actions;
-    get("summary").textContent = priority ? "多候选、同音和未找到优先。复制前请恢复原序。" : mode !== "all" ? "复制前请返回全部，保留原始行序。" :
-      counts.todo ? counts.todo + " 行待核对，未确认时保留原名。" : "核对完成，按原始行序复制，不含表头。";
+    get("summary").textContent = priority ? "多候选、同音和未找到优先。输出前请恢复原序。" :
+      mode !== "all" ? "输出前请返回全部，保留原始行序。" :
+      counts.todo ? counts.todo + " 行待核对，未确认时保留原文。" : "核对完成，可写入空白列或复制结果列。";
+
+    var canOutput = !priority && mode === "all";
+    get("writeBlank").hidden = !host || !canOutput;
     get("copy").textContent = priority ? "按原序查看全部" : mode === "all" ? "复制结果列" : "查看全部结果";
+    get("copy").className = !host || !canOutput ? "primary" : "soft";
+
     delivered.state.choices = results.map(function (row) { return row.confirmed ? row.value : null; });
+    delivered.results = results;
     delivered.text = TableBridge.nameText(results);
     rows.textContent = "";
     if (!shown.length) add(rows, "p", "没有符合条件的记录", "empty");
@@ -454,6 +506,7 @@
       if (cursor < shown.length && grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 150) more();
     };
   }
+
   function filter(key) {
     mode = key;
     expanded = -1;
@@ -468,9 +521,7 @@
     filter(mode === "done" ? "all" : mode);
   };
   get("priority").onchange = function () { get("priorityReview").checked = this.checked; };
-  get("unique").onclick = function () {
-    change(function () { review.confirmUnique(); });
-  };
+  get("unique").onclick = function () { change(function () { review.confirmUnique(); }); };
   get("undo").onclick = function () {
     if (actions && review.undo()) {
       actions--;
@@ -479,7 +530,7 @@
   };
 
   function open(hash) {
-    var path = hash ? page + ".html" + hash : "dock.html?floating#" + page;
+    var path = hash ? "names.html" + hash : "dock.html?floating#names";
     if (floating && hash) {
       get("leaveReview").textContent = get("delivery").hidden ? "← 返回输入" : "← 返回结果";
       get("workspace").hidden = false;
@@ -489,16 +540,18 @@
     }
     var url = root.location.href.split(/[?#]/)[0].replace(/[^/]*$/, path);
     if (!host) return !!root.open(url, "_blank");
-    return root.TableFloating.open(host, url, title, names ? 1080 : 980, 700);
+    return root.TableFloating.open(host, url, title, 1080, 700);
   }
+
   function busy(value) {
     get("prepare").disabled = value;
     get("review").disabled = value;
-    ["clear", "examples", "standalone", "copy", "next", "edit", "resume", "home"].forEach(function (id) {
-      get(id).disabled = value;
+    ["clear", "examples", "standalone", "copy", "writeBlank", "next", "edit", "resume", "home"].forEach(function (id) {
+      if (get(id)) get(id).disabled = value;
     });
     get("cancel").hidden = !value;
   }
+
   function launch(inWindow, focusRow) {
     expand("");
     resetCopy();
@@ -508,15 +561,11 @@
       get(missing).focus();
       return;
     }
-    if (names && (/\t/.test(fields.first.text) || /\t/.test(fields.second.text))) {
-      setStatus((/\t/.test(fields.first.text) ? "标准名称库" : "待匹配名称") + "有多列，请每行只粘贴一个名称。");
+    if (/\t/.test(fields.first.text) || /\t/.test(fields.second.text)) {
+      setStatus((/\t/.test(fields.first.text) ? "标准清单" : "待整理内容") + "有多列，请每行只粘贴一个内容。");
       return;
     }
-    if (!names && fields.second.text.split("\n")[0].split("\t").length < 2) {
-      setStatus("来源名单至少需要一个匹配字段和一个提取列，请追加列或重新粘贴。");
-      return;
-    }
-    if (names && !inWindow) {
+    if (!inWindow) {
       if (review) {
         show(delivered);
         render();
@@ -528,20 +577,24 @@
       }
     }
     busy(true);
-    setStatus(floating ? "" : "请在浮窗核对，预览后点「送回侧栏」。");
+    setStatus(floating ? "" : "请在宽屏浮窗核对，预览后点「送回侧栏」。");
     try {
-      cancel = TableBridge.launch(open, { fields: fields, priority: get("priority").checked, focusRow: focusRow, state: delivered && delivered.state }, function (result, message) {
+      cancel = TableBridge.launch(open, {
+        fields: fields,
+        headers: { first: hasHeader("first"), second: hasHeader("second") },
+        priority: get("priority").checked,
+        focusRow: focusRow,
+        state: delivered && delivered.state
+      }, function (result, message) {
         if (floating) {
           get("workspace").hidden = true;
           document.querySelector("main").hidden = false;
-          // 连续核对同一工具时，必须销毁旧页面，避免只更新 URL 片段而跳过新会话的握手。
           var previous = get("detail"), fresh = previous.cloneNode(false);
           fresh.removeAttribute("src");
           previous.parentNode.replaceChild(fresh, previous);
         }
         busy(false);
-        if (result && names) startReview(result.state);
-        else if (result) show(result);
+        if (result) startReview(result.state);
         setStatus(message);
       }, floating ? get("detail") : null);
     } catch (e) {
@@ -549,11 +602,13 @@
       setStatus(floating ? "无法载入核对页面，请重试。" : "无法建立本地连接，请使用独立浮窗。");
     }
   }
+
   get("launch").onclick = function () { launch(false); };
   get("resume").onclick = function () { launch(true); };
+
   document.onkeydown = function (event) {
     if (get("prepare").disabled) return;
-    if (names && !get("delivery").hidden && (event.ctrlKey || event.metaKey) &&
+    if (!get("delivery").hidden && (event.ctrlKey || event.metaKey) &&
         !event.shiftKey && event.key.toLowerCase() === "z" && !get("undo").disabled) {
       event.preventDefault();
       get("undo").click();
@@ -567,21 +622,68 @@
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter" &&
         !get("prepare").hidden && !get("prepare").disabled) {
       event.preventDefault();
-      launch();
+      launch(false);
     }
   };
   get("cancel").onclick = function () { if (cancel) cancel(); };
   get("leaveReview").onclick = get("cancel").onclick;
   root.addEventListener("pagehide", function () { if (cancel) cancel(); });
+
   get("standalone").onclick = function () {
     try {
       if (open("") === false) throw new Error();
       setStatus("独立浮窗需重新读取或粘贴，两边数据互不影响。");
     } catch (e) { setStatus("未能打开独立浮窗，请检查 WPS 加载项环境。"); }
   };
+
+  get("writeBlank").onclick = function () {
+    if (!host || !delivered || !delivered.results || !root.TableWriter) return;
+    try {
+      var orig = origins.second;
+      var extracted = delivered.state && delivered.state.extracted;
+      var values = delivered.results.map(function (r) { return [r.value]; });
+      var target, matrix = values;
+      if (!extracted && orig && orig.sheet && orig.startCol && orig.startRow) {
+        var useHeader = hasHeader("second");
+        var raw = rawValues(fields.second);
+        var startRow = useHeader ? orig.startRow : dataStartRow("second");
+        var endRow = startRow + values.length - (useHeader ? 0 : 1);
+        if (useHeader) {
+          var headerTitle = (raw[0] ? raw[0] + "（标准）" : "标准结果");
+          matrix = [[headerTitle]].concat(values);
+        }
+        var blank = TableWriter.findBlankColumn(host, {
+          book: orig.book, sheet: orig.sheet,
+          startRow: startRow, endRow: endRow,
+          afterCol: orig.endCol || orig.startCol, colCount: 1
+        });
+        target = { book: blank.book, sheet: blank.sheet, startRow: startRow, startCol: blank.startCol };
+      } else {
+        // 粘贴或通知提取模式：写入当前选区起始单元格所在空白列
+        var ref = TableInput.captureRangeRef(host, { sampleLimit: 1 });
+        target = { book: ref.book, sheet: ref.sheet, startRow: ref.startRow, startCol: ref.startCol };
+      }
+      var written = TableWriter.writeMatrix(host, target, matrix, {
+        asFormula: false, label: "内容标准化写入"
+      });
+      get("undoWrite").hidden = false;
+      setStatus("已写入 " + values.length + " 行标准结果到 " + written.label + "（可随时撤回）。", true);
+    } catch (e) {
+      setStatus(e.message || "写入失败，请改用「复制结果列」。");
+    }
+  };
+
+  get("undoWrite").onclick = function () {
+    if (!host || !root.TableWriter) return;
+    TableWriter.undoLast(host, function (ok, msg) {
+      setStatus(msg, ok);
+      get("undoWrite").hidden = !TableWriter.hasLocalUndo();
+    });
+  };
+
   get("copy").onclick = function () {
     resetCopy();
-    if (names && (mode !== "all" || get("priorityReview").checked)) {
+    if (mode !== "all" || get("priorityReview").checked) {
       get("priorityReview").checked = get("priority").checked = false;
       filter("all");
       return;
@@ -597,19 +699,19 @@
     }
     try {
       root.navigator.clipboard.writeText(text).then(function () {
-        if (token === revision) setStatus("已复制，请粘贴到空白区域。", true);
+        if (token === revision) setStatus("已复制，请粘贴到空白列。", true);
       }, fallback);
     } catch (e) { fallback(); }
   };
+
   function clear(id) {
     get(id).value = "";
     update(id);
   }
   get("next").onclick = function () {
     expand("");
-    var id = names ? "second" : "first";
-    clear(id);
-    get(id).focus();
+    clear("second");
+    get("second").focus();
   };
   get("edit").onclick = function () {
     resetCopy();
@@ -624,10 +726,12 @@
     pins = {};
     sourceMenus.first.sync();
     sourceMenus.second.sync();
+    get("firstHeader").checked = false;
+    get("secondHeader").checked = false;
     clear("first");
     clear("second");
   };
-  if (!names) get("examples").remove(2);
+
   get("examples").onchange = function () {
     var example = this.value;
     this.value = "";
@@ -635,7 +739,9 @@
         !root.confirm("用虚构示例替换两栏数据和本批核对结果？"))) return;
     closeWindows();
     expand("");
-    if (names && example === "list") {
+    get("firstHeader").checked = false;
+    get("secondHeader").checked = false;
+    if (example === "list") {
       var sample = NameSamples.names();
       ["first", "second"].forEach(function (id) {
         var lines = id === "first" ? sample.standards : sample.inputs;
@@ -643,18 +749,17 @@
         update(id, { data: { values: lines, start: 2, example: true, label: "虚构示例" } });
       });
     } else {
-      get("first").value = names ? "青河中路社区\n青河西路社区\n云城市人民政府办公室" :
-        "张伟\t甲局\n王芳\t乙局\n赵云\t丙局";
-      get("second").value = names ? "参会单位有青中、青西社区、云城市府办，请按时参加。" :
-        "张伟\t甲局\t主任\n王芳\t乙局\t科员\n王芳\t乙局\t副科长";
+      get("first").value = "青河中路社区\n青河西路社区\n云城市人民政府办公室";
+      get("second").value = "参会单位有青中、青西社区、云城市府办，请按时参加。";
       update("first");
       update("second");
     }
     setStatus("已载入虚构示例。" + (pins.first || pins.second ? "固定窗口未改变。" : ""), true);
   };
+
   get("home").hidden = root.location.search !== "?from=panel";
   get("home").onclick = function () {
-    if ((!fields.first.text && !fields.second.text) || root.confirm("返回工作台会清空本批数据，继续吗？")) {
+    if ((!fields.first.text && !fields.second.text) || root.confirm("返回导航会清空本批数据，继续吗？")) {
       root.location.replace("panel.html");
     }
   };

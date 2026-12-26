@@ -2,7 +2,7 @@
   "use strict";
 
   function normalize(text) {
-    return text.replace(/[\s\u200b]+/g, "").replace(/[！-～]/g, function (ch) {
+    return text.replace(/[\s\u200b\u200c\u200d\u00ad\u2060]+/g, "").replace(/[！-～]/g, function (ch) {
       return String.fromCharCode(ch.charCodeAt(0) - 65248);
     }).toUpperCase();
   }

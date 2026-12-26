@@ -93,6 +93,15 @@
     get("list").firstChild.click();
     check(value(2), "白榆市教育局");
     click("undo");
+    // 验证另选抽屉 200 条上限节流与大小写不敏感搜索（600+ 标准库空搜索只渲染 200 按钮 + 提示）
+    action(2, 0);
+    check(get("list").querySelectorAll("button").length, 200);
+    check(get("list").querySelector("p").textContent.indexOf("仅显示前 200") >= 0, true);
+    get("search").value = "a区保税";
+    get("search").oninput();
+    check(get("list").querySelectorAll("button").length, 1);
+    check(get("list").firstChild.textContent.indexOf("海晏港A区保税物流中心") >= 0, true);
+    click("cancel");
     action(3, 0);
     action(3, 0);
     check(value(6), "青河中路社区");
@@ -226,6 +235,26 @@
         click("stepSetup");
         check(get("setup").hidden, false);
         check(get("stepSetup").className.indexOf("active") >= 0, true);
+        click("clear");
+        // 首行表头勾选验证
+        get("standards").value = "标准名称\n青河中路社区";
+        get("standards").oninput();
+        get("inputs").value = "单位简称\n青中社区";
+        get("inputs").oninput();
+        get("standardsHeader").checked = true;
+        get("standardsHeader").onchange();
+        get("inputsHeader").checked = true;
+        get("inputsHeader").onchange();
+        click("start");
+        check(get("rows").rows.length, 1);
+        check(row(0).cells[0].textContent, "2");
+        // 勾选首行表头状态下粘贴单行通知，不应误把通知当表头裁掉
+        click("pasteNames");
+        get("inputs").value = "参加会议的单位有青中、青河中路社区，请按时参加。";
+        get("inputs").oninput();
+        click("start");
+        check(get("extraction").hidden, false);
+        check(get("draft").value.indexOf("青中") >= 0, true);
         click("clear");
         click("noticeDemo");
         document.title = "通过 " + count + " 项页面检查";

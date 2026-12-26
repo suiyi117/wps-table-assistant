@@ -3,148 +3,194 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>双向名单核对 · 表格助手</title>
+<title>双向核对 · 公式助手</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="match.css">
 <link rel="stylesheet" href="reconcile.css">
 <link rel="stylesheet" href="dialog.css">
 </head>
 <body>
 <main>
-<header>
-  <div class="brand">
-    <svg class="logo" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-      <rect x="1" y="1" width="26" height="26" rx="7.5" fill="currentColor"/>
-      <path d="M7 8.5h6.5M7 14h5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-      <path d="M7 19.5h3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"/>
-      <path d="m13.5 18.6 2.7 2.7 4.8-6.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
-    <h1>双向名单核对</h1>
-    <span class="modeBadge">本地处理 · 只读预览</span>
-  </div>
-  <div class="headerActions">
-    <button type="button" id="demoRoster" class="link">报名核对示例</button>
-    <span class="divider" aria-hidden="true"></span>
-    <button type="button" id="demoTransfer" class="link">人员调动示例</button>
-    <span class="divider" aria-hidden="true"></span>
-    <button type="button" id="clear" class="link danger" title="清空两份名单、映射与核对结果（不可撤销）">清空</button>
-  </div>
-</header>
-<div class="content">
-  <p class="intro">把两份名单放在一起比对：谁报了名、谁还没报、哪些是新增的、哪些信息有变化，都会分门别类列出来。</p>
-
-  <div class="stepBar"><span class="stepNo">1</span>放入两份名单 <small>左边是应报名单，右边是实报名单；可以粘贴或读取表格选区</small></div>
-  <div class="pair">
-    <section class="card" id="expCard">
-      <div class="cardHead">
-        <span class="columnKey" aria-hidden="true">A</span>
-        <label for="expInput">应报名单</label>
-        <span id="expMeta" class="metaInfo">尚未输入</span>
-        <button type="button" id="pickExp" class="soft" hidden>读取选区</button>
-      </div>
-      <label class="headerOpt"><input type="checkbox" id="expHeader" checked><span>首行为表头</span></label>
-      <textarea id="expInput" placeholder="姓名	单位	职务" spellcheck="false"></textarea>
-    </section>
-    <section class="card" id="actCard">
-      <div class="cardHead">
-        <span class="columnKey" aria-hidden="true">B</span>
-        <label for="actInput">实报名单</label>
-        <span id="actMeta" class="metaInfo">尚未输入</span>
-        <button type="button" id="pickAct" class="soft" hidden>读取选区</button>
-      </div>
-      <label class="headerOpt"><input type="checkbox" id="actHeader" checked><span>首行为表头</span></label>
-      <textarea id="actInput" placeholder="姓名	单位	职务（也可由表格汇总/数据清洗送入）" spellcheck="false"></textarea>
-    </section>
-  </div>
-
-  <section class="panelCard">
-    <div class="stepBar"><span class="stepNo">2</span>按什么核对 <small>先选「靠什么认出同一个人」，再选「比较哪些信息有没有变」</small></div>
-    <div class="mappingGrid">
-      <div>
-        <div class="cardHead">
-          <h2>身份字段 · 用来认人（至少一项）</h2>
-          <button type="button" id="addKeyPair" class="soft">+ 添加身份字段</button>
-        </div>
-        <div id="keyPairs" class="pairRows"></div>
-      </div>
-      <div>
-        <div class="cardHead">
-          <h2>比较字段 · 用来查变化（选填）</h2>
-          <button type="button" id="addCompPair" class="soft">+ 添加比较字段</button>
-        </div>
-        <div id="compPairs" class="pairRows"></div>
-      </div>
+  <header>
+    <div class="brand">
+      <svg class="logo" width="24" height="24" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="1" y="1" width="26" height="26" rx="7.5" fill="currentColor"/>
+        <path d="M7 10h14M17 6l4 4-4 4M21 18H7M11 14l-4 4 4 4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h1>双向核对</h1>
+      <span class="modeBadge">双表原位公式</span>
     </div>
-
-    <div class="aliasSection">
-      <div class="cardHead">
-        <label for="aliases">单位别名：把同一单位的不同写法当成一个（选填）</label>
-        <label class="inlineOpt">应用到身份字段<select id="aliasKeySelect"><option value="-1">不启用</option></select></label>
-      </div>
-      <textarea id="aliases" placeholder="每行：标准全称 ⇥ 简称1 ⇥ 简称2（仅本次有效）" spellcheck="false"></textarea>
+    <div class="headerActions">
+      <button type="button" id="demo" class="link">载入示例</button>
+      <button type="button" id="clear" class="link danger" title="清空核对配置与预览">清空</button>
     </div>
-  </section>
+  </header>
 
-  <footer class="actionCard">
-    <button type="button" id="preview" class="primary" title="开始双向核对（Ctrl / ⌘ + Enter）" aria-keyshortcuts="Control+Enter Meta+Enter">开始双向核对</button>
-    <span id="message" role="status"></span>
-  </footer>
+  <div class="content">
+    <p class="intro">在表 A（基准表）与表 B（对照表）右侧原位写入动态核对公式，实时标出缺项、重复、仅单侧存在和字段差异。原表改动后两边即时重算。</p>
 
-  <section id="resultSection" hidden>
-    <div id="warningsBox"></div>
-
-    <div class="panelCard">
-      <div class="toolbar">
-        <h2><span class="stepNo">3</span>核对结果</h2>
-        <div id="filterTabs" class="segmented" role="group" aria-label="按核对结论筛选">
-          <button type="button" id="fAll" data-mode="all" aria-pressed="true">全部</button>
-          <button type="button" id="fFollowup" data-mode="followup" aria-pressed="false">待跟进</button>
-          <button type="button" id="fUnreg" data-mode="未报名" aria-pressed="false">未报名</button>
-          <button type="button" id="fAdded" data-mode="新增待确认" aria-pressed="false">新增待确认</button>
-          <button type="button" id="fChanged" data-mode="信息变化" aria-pressed="false">信息变化</button>
-          <button type="button" id="fDup" data-mode="重复复核" aria-pressed="false">重复复核</button>
-          <button type="button" id="fMissing" data-mode="身份字段缺失" aria-pressed="false">缺项</button>
-          <button type="button" id="fMatched" data-mode="已报名" aria-pressed="false">已报名无变化</button>
+    <section class="secCard">
+      <div class="modeRow">
+        <h2><span class="stepNo">1</span>选定两张表</h2>
+        <div class="segmented compact" role="group" aria-label="选列方式">
+          <button type="button" id="modeTable" aria-pressed="true">整表选列</button>
+          <button type="button" id="modeCol" aria-pressed="false">逐列拾取</button>
         </div>
-        <span id="shown" class="metaInfo" role="status"></span>
-        <button type="button" id="copy" class="soft right">复制当前筛选结果（含表头）</button>
       </div>
-      <div id="copyStatus" role="status"></div>
-      <textarea id="manual" readonly hidden aria-label="手动复制核对结果" spellcheck="false"></textarea>
 
-      <section id="dupDetail" class="inspectorCard" hidden>
-        <div class="cardHead">
-          <strong id="dupTitle">重复记录来源明细</strong>
-          <button type="button" id="closeDup" class="link right">收起</button>
+      <div class="winBar">
+        <div class="winItem">
+          <div class="winTop">
+            <span>表 A（基准表）</span>
+            <label class="inlineOpt"><input type="checkbox" id="aHeader" checked>首行表头</label>
+          </div>
+          <div class="sourcePicker" hidden>
+            <select id="winA" aria-label="表 A 窗口"><option value="">跟随当前窗口</option></select>
+            <button type="button" id="refreshWinA" class="link" title="刷新窗口列表">↻</button>
+          </div>
         </div>
-        <div class="results innerTable">
-          <table>
-            <thead><tr id="dupHead"></tr></thead>
-            <tbody id="dupBody"></tbody>
-          </table>
+        <div class="winItem">
+          <div class="winTop">
+            <span>表 B（对照表）</span>
+            <label class="inlineOpt"><input type="checkbox" id="bHeader" checked>首行表头</label>
+          </div>
+          <div class="sourcePicker" hidden>
+            <select id="winB" aria-label="表 B 窗口"><option value="">跟随当前窗口</option></select>
+            <button type="button" id="refreshWinB" class="link" title="刷新窗口列表">↻</button>
+          </div>
         </div>
-      </section>
+      </div>
 
-      <div class="results">
+      <div id="tablePickArea" class="tablePickGrid">
+        <div id="tableABox" class="tableBox">
+          <div class="winTop">
+            <span>表 A 区域</span>
+            <button type="button" id="pickTableA" class="soft">拾取整表</button>
+          </div>
+          <div id="tableAAddr" class="addr">尚未拾取</div>
+          <div id="tableAMeta" class="sub">先在 WPS 框选表 A，再点拾取</div>
+        </div>
+        <div id="tableBBox" class="tableBox">
+          <div class="winTop">
+            <span>表 B 区域</span>
+            <button type="button" id="pickTableB" class="soft">拾取整表</button>
+          </div>
+          <div id="tableBAddr" class="addr">尚未拾取</div>
+          <div id="tableBMeta" class="sub">先在 WPS 框选表 B，再点拾取</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="secCard">
+      <div class="secHead">
+        <h2><span class="stepNo">2</span>身份字段（靠什么认出同一条）</h2>
+        <button type="button" id="addKey" class="soft right">+ 添加身份字段</button>
+      </div>
+      <div id="keyList" class="pairList"></div>
+    </section>
+
+    <section class="secCard">
+      <div class="secHead">
+        <h2><span class="stepNo">3</span>比较字段（选填 · 查内容变化）</h2>
+        <button type="button" id="addComp" class="soft right">+ 添加比较字段</button>
+      </div>
+      <div id="compList" class="pairList"></div>
+      <div id="compEmpty" class="emptyHint">不添比较字段时，仅核对两边是否互相存在、重复或缺项。</div>
+    </section>
+
+    <section class="secCard">
+      <div class="secHead">
+        <h2><span class="stepNo">4</span>公式与输出选项</h2>
+      </div>
+      <div class="optGrid">
+        <div class="optLine">
+          <label for="rangeMode">引用范围</label>
+          <select id="rangeMode">
+            <option value="locked" selected>锁定所选行范围（性能最稳）</option>
+            <option value="extend">向下预留 500 行（适配新增行）</option>
+            <option value="whole">整列引用（自动覆盖新增行）</option>
+          </select>
+        </div>
+        <label class="inlineOpt"><input type="checkbox" id="includeBValues">为每个比较字段单独带出「B表-字段值」列</label>
+        <label class="inlineOpt"><input type="checkbox" id="includeSummary">同时在表 A 旁写入纯公式统计汇总块</label>
+        <label class="inlineOpt"><input type="checkbox" id="writeHeader" checked>首行同步写入列标题</label>
+        <details class="advBox">
+          <summary>高级：自定义状态标签（如改为「未报名 / 新增」）</summary>
+          <div class="labelGrid">
+            <label>仅表 A 有<input type="text" id="lblOnlyA" value="仅A表"></label>
+            <label>仅表 B 有<input type="text" id="lblOnlyB" value="仅B表"></label>
+            <label>表 A 一致<input type="text" id="lblEqual" value="一致"></label>
+            <label>表 A 有差异<input type="text" id="lblDiff" value="有差异"></label>
+            <label>表 B 已匹配<input type="text" id="lblMatched" value="已匹配"></label>
+            <label>身份缺项<input type="text" id="lblMissing" value="缺项"></label>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section id="errorCard" class="errBox" hidden role="alert"></section>
+    <section id="warnCard" class="warnBox" hidden></section>
+
+    <section id="previewCard" class="secCard" hidden>
+      <div class="secHead">
+        <h2><span class="stepNo">5</span>双表公式与计算预览</h2>
+        <div class="previewTabs segmented compact right" role="group" aria-label="切换预览表">
+          <button type="button" id="tabPrevA" aria-pressed="true">表 A 预览</button>
+          <button type="button" id="tabPrevB" aria-pressed="false">表 B 预览</button>
+          <button type="button" id="tabPrevSum" aria-pressed="false" hidden>汇总块</button>
+        </div>
+      </div>
+
+      <div id="formulaArea" class="formulaBox">
+        <div class="secHead">
+          <div id="formulaTabs" class="formulaTabs"></div>
+          <button type="button" id="copyFirst" class="link right">复制首行公式</button>
+        </div>
+        <div id="formulaCode" class="formulaCode"></div>
+      </div>
+
+      <div class="previewWrap">
         <table>
-          <thead><tr id="resHead"></tr></thead>
-          <tbody id="resBody"></tbody>
+          <thead><tr id="previewHead"></tr></thead>
+          <tbody id="previewBody"></tbody>
         </table>
       </div>
-      <div id="resPages" class="pager" hidden>
-        <button type="button" id="prevPage">上一页</button>
-        <span id="pageInfo" role="status"></span>
-        <button type="button" id="nextPage">下一页</button>
-        <small id="copyAllHint"></small>
+
+      <div id="targetStack" class="targetStack" hidden>
+        <div class="targetBar">
+          <span>表 A 写入：<strong id="outAddrA">自动探测空白列</strong></span>
+          <span class="targetActions">
+            <button type="button" id="pickOutA" class="soft">改选起点</button>
+            <button type="button" id="writeABtn" class="link">仅写表 A</button>
+          </span>
+        </div>
+        <div class="targetBar">
+          <span>表 B 写入：<strong id="outAddrB">自动探测空白列</strong></span>
+          <span class="targetActions">
+            <button type="button" id="pickOutB" class="soft">改选起点</button>
+            <button type="button" id="writeBBtn" class="link">仅写表 B</button>
+          </span>
+        </div>
       </div>
+    </section>
+  </div>
+
+  <footer class="footBar">
+    <div class="footBtns">
+      <button type="button" id="writeBothBtn" class="primary" disabled>一键写入双表公式</button>
+      <button type="button" id="copyCurrentBtn" class="soft" disabled>复制当前表公式</button>
+      <button type="button" id="undoBtn" class="link" hidden>↶ 撤回写入</button>
     </div>
-  </section>
-</div>
+    <div id="statusMsg" role="status"></div>
+    <textarea id="manual" readonly hidden aria-label="手动复制公式" spellcheck="false"></textarea>
+  </footer>
 </main>
-<script src="../js/floating.js"></script>
+<script src="../js/formula.js"></script>
 <script src="../js/input.js"></script>
-<script src="../js/reconcile.js"></script>
-<script src="bridge.js"></script>
+<script src="../js/writer.js"></script>
+<script src="../js/floating.js"></script>
+<script src="range-picker.js"></script>
 <script src="reconcile.js"></script>
 </body>
 </html>
